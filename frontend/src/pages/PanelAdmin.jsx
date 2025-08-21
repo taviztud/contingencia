@@ -26,16 +26,27 @@ import {
   FormControl,
   InputLabel,
   Select,
-  MenuItem
+  MenuItem,
+  Tabs,
+  Tab,
+  Divider,
+  Checkbox
 } from "@mui/material";
 import {
   Visibility as VisibilityIcon,
   LocationOn as LocationIcon,
   Photo as PhotoIcon,
-  Refresh as RefreshIcon
+  Refresh as RefreshIcon,
+  Assessment as AssessmentIcon,
+  FileDownload as FileDownloadIcon,
+  SelectAll as SelectAllIcon,
+  ClearAll as ClearAllIcon
 } from "@mui/icons-material";
 import { apiService } from "../services/api";
 import { TECNICOS, AYUDANTES } from "../utils/constants";
+import { PhotoGallery } from "../components/PhotoGallery";
+import { EstadoSelector } from "../components/EstadoSelector";
+import { ExportTools } from "../components/ExportTools";
 
 export const PanelAdmin = () => {
   const [avisos, setAvisos] = useState([]);
@@ -43,6 +54,12 @@ export const PanelAdmin = () => {
   const [error, setError] = useState(null);
   const [selectedAviso, setSelectedAviso] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [tabValue, setTabValue] = useState(0);
+  const [estadisticas, setEstadisticas] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [selectedAvisos, setSelectedAvisos] = useState([]);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [filters, setFilters] = useState({
     tecnico: "",
     estado: "",
@@ -67,6 +84,12 @@ export const PanelAdmin = () => {
     cargarAvisos();
   }, []);
 
+  useEffect(() => {
+    if (tabValue === 1 && !estadisticas) {
+      cargarEstadisticas();
+    }
+  }, [tabValue, estadisticas]);
+
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
     setFilters(prev => ({ ...prev, [name]: value }));
@@ -85,9 +108,95 @@ export const PanelAdmin = () => {
     });
   };
 
-  const verDetalle = (aviso) => {
-    setSelectedAviso(aviso);
+  const verDetalle = async (aviso) => {
+    setDetailLoading(true);
     setDialogOpen(true);
+    try {
+      const response = await apiService.obtenerAviso(aviso.id);
+      setSelectedAviso(response.data);
+    } catch (err) {
+      setError(err.message || "Error al cargar detalles del aviso");
+      setSelectedAviso(aviso); // Fallback a datos básicos
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const cargarEstadisticas = async () => {
+    try {
+      setStatsLoading(true);
+      const response = await apiService.obtenerEstadisticas();
+      setEstadisticas(response.data);
+    } catch (err) {
+      setError(err.message || "Error al cargar estadísticas");
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  const handleEstadoChange = async (avisoId, nuevoEstado) => {
+    try {
+      await apiService.actualizarEstadoAviso(avisoId, nuevoEstado);
+      
+      // Actualizar la lista local
+      setAvisos(prev => prev.map(aviso => 
+        aviso.id === avisoId 
+          ? { ...aviso, estado: nuevoEstado }
+          : aviso
+      ));
+      
+      // Si el aviso seleccionado es el que se actualizó, actualizar también
+      if (selectedAviso && selectedAviso.id === avisoId) {
+        setSelectedAviso(prev => ({ ...prev, estado: nuevoEstado }));
+      }
+      
+      // Actualizar avisos seleccionados
+      setSelectedAvisos(prev => prev.map(aviso => 
+        aviso.id === avisoId 
+          ? { ...aviso, estado: nuevoEstado }
+          : aviso
+      ));
+      
+      // Recargar estadísticas si están cargadas
+      if (estadisticas) {
+        cargarEstadisticas();
+      }
+      
+    } catch (err) {
+      throw new Error(err.message || "Error al actualizar estado");
+    }
+  };
+
+  // Funciones de selección múltiple
+  const handleSelectAviso = (aviso) => {
+    setSelectedAvisos(prev => {
+      const isSelected = prev.some(a => a.id === aviso.id);
+      if (isSelected) {
+        return prev.filter(a => a.id !== aviso.id);
+      } else {
+        return [...prev, aviso];
+      }
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedAvisos.length === avisos.length) {
+      setSelectedAvisos([]);
+    } else {
+      setSelectedAvisos([...avisos]);
+    }
+  };
+
+  const isAvisoSelected = (avisoId) => {
+    return selectedAvisos.some(a => a.id === avisoId);
+  };
+
+  const handleExportDialogOpen = () => {
+    setExportDialogOpen(true);
+  };
+
+  const handleExportDialogClose = () => {
+    setExportDialogOpen(false);
   };
 
   const formatearFecha = (fecha) => {
@@ -112,97 +221,55 @@ export const PanelAdmin = () => {
         <Typography variant="h4" component="h1">
           Panel Administrativo
         </Typography>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={cargarAvisos}
-          disabled={loading}
-        >
-          Actualizar
-        </Button>
+        <Box sx={{ display: "flex", gap: 1 }}>
+          {tabValue === 0 && (
+            <>
+              <Button
+                variant="outlined"
+                startIcon={selectedAvisos.length === avisos.length ? <ClearAllIcon /> : <SelectAllIcon />}
+                onClick={handleSelectAll}
+                disabled={loading || avisos.length === 0}
+              >
+                {selectedAvisos.length === avisos.length ? 'Deseleccionar' : 'Seleccionar'} Todo
+              </Button>
+              
+              <Button
+                variant="contained"
+                startIcon={<FileDownloadIcon />}
+                onClick={handleExportDialogOpen}
+                disabled={selectedAvisos.length === 0}
+                color="success"
+              >
+                Exportar ({selectedAvisos.length})
+              </Button>
+            </>
+          )}
+          
+          <Button
+            variant="outlined"
+            startIcon={<RefreshIcon />}
+            onClick={() => {
+              if (tabValue === 0) {
+                cargarAvisos();
+                setSelectedAvisos([]);
+              } else {
+                cargarEstadisticas();
+              }
+            }}
+            disabled={loading || statsLoading}
+          >
+            Actualizar
+          </Button>
+        </Box>
       </Box>
 
-      {/* Filtros */}
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Typography variant="h6" sx={{ mb: 2 }}>
-            Filtros
-          </Typography>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <FormControl fullWidth>
-                <InputLabel>Técnico</InputLabel>
-                <Select
-                  name="tecnico"
-                  value={filters.tecnico}
-                  label="Técnico"
-                  onChange={handleFilterChange}
-                >
-                  <MenuItem value="">Todos</MenuItem>
-                  {TECNICOS.map((tecnico) => (
-                    <MenuItem key={tecnico} value={tecnico}>
-                      {tecnico}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <FormControl fullWidth>
-                <InputLabel>Estado</InputLabel>
-                <Select
-                  name="estado"
-                  value={filters.estado}
-                  label="Estado"
-                  onChange={handleFilterChange}
-                >
-                  <MenuItem value="">Todos</MenuItem>
-                  <MenuItem value="pendiente">Pendiente</MenuItem>
-                  <MenuItem value="en_proceso">En Proceso</MenuItem>
-                  <MenuItem value="completado">Completado</MenuItem>
-                  <MenuItem value="revisado">Revisado</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <TextField
-                fullWidth
-                label="Fecha desde"
-                name="fechaDesde"
-                type="date"
-                value={filters.fechaDesde}
-                onChange={handleFilterChange}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <TextField
-                fullWidth
-                label="Fecha hasta"
-                name="fechaHasta"
-                type="date"
-                value={filters.fechaHasta}
-                onChange={handleFilterChange}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-
-            <Grid size={12}>
-              <Box sx={{ display: "flex", gap: 1 }}>
-                <Button variant="contained" onClick={aplicarFiltros}>
-                  Aplicar Filtros
-                </Button>
-                <Button variant="outlined" onClick={limpiarFiltros}>
-                  Limpiar
-                </Button>
-              </Box>
-            </Grid>
-          </Grid>
-        </CardContent>
-      </Card>
+      {/* Pestañas */}
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+        <Tabs value={tabValue} onChange={(e, newValue) => setTabValue(newValue)}>
+          <Tab label="Avisos" />
+          <Tab label="Estadísticas" icon={<AssessmentIcon />} iconPosition="start" />
+        </Tabs>
+      </Box>
 
       {/* Mensajes de estado */}
       {error && (
@@ -211,180 +278,539 @@ export const PanelAdmin = () => {
         </Alert>
       )}
 
-      {/* Loading */}
-      {loading && (
-        <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
-          <CircularProgress />
-        </Box>
-      )}
+      {/* Contenido por pestañas */}
+      {tabValue === 0 && (
+        <>
+          {/* Filtros */}
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <Typography variant="h6" sx={{ mb: 2 }}>
+                Filtros
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <FormControl fullWidth>
+                    <InputLabel>Técnico</InputLabel>
+                    <Select
+                      name="tecnico"
+                      value={filters.tecnico}
+                      label="Técnico"
+                      onChange={handleFilterChange}
+                    >
+                      <MenuItem value="">Todos</MenuItem>
+                      {TECNICOS.map((tecnico) => (
+                        <MenuItem key={tecnico} value={tecnico}>
+                          {tecnico}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <FormControl fullWidth>
+                    <InputLabel>Estado</InputLabel>
+                    <Select
+                      name="estado"
+                      value={filters.estado}
+                      label="Estado"
+                      onChange={handleFilterChange}
+                    >
+                      <MenuItem value="">Todos</MenuItem>
+                      <MenuItem value="pendiente">Pendiente</MenuItem>
+                      <MenuItem value="en_proceso">En Proceso</MenuItem>
+                      <MenuItem value="completado">Completado</MenuItem>
+                      <MenuItem value="revisado">Revisado</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Grid>
 
-      {/* Tabla de avisos */}
-      {!loading && (
-        <Card>
-          <CardContent>
-            <Typography variant="h6" sx={{ mb: 2 }}>
-              Avisos ({avisos.length})
-            </Typography>
-            
-            <TableContainer component={Paper}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Aviso</TableCell>
-                    <TableCell>Fecha Inicio</TableCell>
-                    <TableCell>Técnico</TableCell>
-                    <TableCell>Ayudante</TableCell>
-                    <TableCell>Estado</TableCell>
-                    <TableCell>GPS</TableCell>
-                    <TableCell align="center">Acciones</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {avisos.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} align="center">
-                        No se encontraron avisos
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    avisos.map((aviso) => (
-                      <TableRow key={aviso.id}>
-                        <TableCell>{aviso.aviso}</TableCell>
-                        <TableCell>{formatearFecha(aviso.fecha_inicio)}</TableCell>
-                        <TableCell>{aviso.tecnico}</TableCell>
-                        <TableCell>{aviso.ayudante}</TableCell>
-                        <TableCell>
-                          <Chip
-                            label={aviso.estado || "pendiente"}
-                            color={getEstadoColor(aviso.estado)}
-                            size="small"
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <TextField
+                    fullWidth
+                    label="Fecha desde"
+                    name="fechaDesde"
+                    type="date"
+                    value={filters.fechaDesde}
+                    onChange={handleFilterChange}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <TextField
+                    fullWidth
+                    label="Fecha hasta"
+                    name="fechaHasta"
+                    type="date"
+                    value={filters.fechaHasta}
+                    onChange={handleFilterChange}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
+
+                <Grid size={12}>
+                  <Box sx={{ display: "flex", gap: 1 }}>
+                    <Button variant="contained" onClick={aplicarFiltros}>
+                      Aplicar Filtros
+                    </Button>
+                    <Button variant="outlined" onClick={limpiarFiltros}>
+                      Limpiar
+                    </Button>
+                  </Box>
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
+
+          {/* Loading */}
+          {loading && (
+            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+              <CircularProgress />
+            </Box>
+          )}
+
+          {/* Tabla de avisos */}
+          {!loading && (
+            <Card>
+              <CardContent>
+                <Typography variant="h6" sx={{ mb: 2 }}>
+                  Avisos ({avisos.length})
+                </Typography>
+                
+                <TableContainer component={Paper}>
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell padding="checkbox">
+                          <Checkbox
+                            indeterminate={selectedAvisos.length > 0 && selectedAvisos.length < avisos.length}
+                            checked={avisos.length > 0 && selectedAvisos.length === avisos.length}
+                            onChange={handleSelectAll}
                           />
                         </TableCell>
-                        <TableCell>
-                          {aviso.latitud && aviso.longitud ? (
-                            <LocationIcon color="success" fontSize="small" />
-                          ) : (
-                            "-"
-                          )}
-                        </TableCell>
-                        <TableCell align="center">
-                          <IconButton
-                            color="primary"
-                            onClick={() => verDetalle(aviso)}
-                            size="small"
-                          >
-                            <VisibilityIcon />
-                          </IconButton>
-                        </TableCell>
+                        <TableCell>Aviso</TableCell>
+                        <TableCell>Fecha Inicio</TableCell>
+                        <TableCell>Técnico</TableCell>
+                        <TableCell>Ayudante</TableCell>
+                        <TableCell>Estado</TableCell>
+                        <TableCell>GPS</TableCell>
+                        <TableCell>Fotos</TableCell>
+                        <TableCell align="center">Acciones</TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </CardContent>
-        </Card>
+                    </TableHead>
+                    <TableBody>
+                      {avisos.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={9} align="center">
+                            No se encontraron avisos
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        avisos.map((aviso) => (
+                          <TableRow 
+                            key={aviso.id}
+                            selected={isAvisoSelected(aviso.id)}
+                            sx={{ cursor: 'pointer' }}
+                            hover
+                          >
+                            <TableCell padding="checkbox">
+                              <Checkbox
+                                checked={isAvisoSelected(aviso.id)}
+                                onChange={() => handleSelectAviso(aviso)}
+                              />
+                            </TableCell>
+                            <TableCell>{aviso.aviso}</TableCell>
+                            <TableCell>{formatearFecha(aviso.fecha_inicio)}</TableCell>
+                            <TableCell>{aviso.tecnico}</TableCell>
+                            <TableCell>{aviso.ayudante}</TableCell>
+                            <TableCell>
+                              <EstadoSelector
+                                currentEstado={aviso.estado || 'pendiente'}
+                                avisoId={aviso.id}
+                                avisoNumero={aviso.aviso}
+                                onEstadoChange={handleEstadoChange}
+                                size="small"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              {aviso.latitud && aviso.longitud ? (
+                                <LocationIcon color="success" fontSize="small" />
+                              ) : (
+                                "-"
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <PhotoIcon color="action" fontSize="small" />
+                            </TableCell>
+                            <TableCell align="center">
+                              <IconButton
+                                color="primary"
+                                onClick={() => verDetalle(aviso)}
+                                size="small"
+                              >
+                                <VisibilityIcon />
+                              </IconButton>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </CardContent>
+            </Card>
+          )}
+        </>
       )}
 
-      {/* Dialog de detalle */}
-      <Dialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        maxWidth="md"
-        fullWidth
-      >
-        <DialogTitle>
-          Detalle del Aviso: {selectedAviso?.aviso}
-        </DialogTitle>
-        <DialogContent>
-          {selectedAviso && (
-            <Grid container spacing={2} sx={{ mt: 1 }}>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <Typography variant="subtitle2">Fecha Inicio:</Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                  {formatearFecha(selectedAviso.fecha_inicio)}
-                </Typography>
-              </Grid>
-              
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <Typography variant="subtitle2">Hora Término:</Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                  {selectedAviso.hora_termino}
-                </Typography>
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <Typography variant="subtitle2">Despachador:</Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                  {selectedAviso.despachador}
-                </Typography>
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <Typography variant="subtitle2">Estado:</Typography>
-                <Chip
-                  label={selectedAviso.estado || "pendiente"}
-                  color={getEstadoColor(selectedAviso.estado)}
-                  size="small"
-                />
-              </Grid>
-
-              {selectedAviso.atendido_por && (
-                <Grid size={12}>
-                  <Typography variant="subtitle2">Atendido por:</Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    {selectedAviso.atendido_por}
-                  </Typography>
-                </Grid>
-              )}
-
-              {selectedAviso.direccion && (
-                <Grid size={12}>
-                  <Typography variant="subtitle2">Dirección:</Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    {selectedAviso.direccion}
-                  </Typography>
-                </Grid>
-              )}
-
-              {selectedAviso.latitud && selectedAviso.longitud && (
-                <Grid size={12}>
-                  <Typography variant="subtitle2">Coordenadas GPS:</Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    Lat: {selectedAviso.latitud}, Lng: {selectedAviso.longitud}
-                  </Typography>
-                </Grid>
-              )}
-
+      {/* Pestaña Estadísticas */}
+      {tabValue === 1 && (
+        <>
+          {statsLoading && (
+            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+              <CircularProgress />
+            </Box>
+          )}
+          
+          {!statsLoading && estadisticas && (
+            <Grid container spacing={3}>
+              {/* Resumen */}
               <Grid size={12}>
-                <Typography variant="subtitle2">Materiales utilizados:</Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                  {selectedAviso.materiales}
-                </Typography>
+                <Card>
+                  <CardContent>
+                    <Typography variant="h6" sx={{ mb: 2 }}>
+                      Resumen General
+                    </Typography>
+                    <Grid container spacing={2}>
+                      <Grid size={{ xs: 6, md: 3 }}>
+                        <Box sx={{ textAlign: 'center', p: 2 }}>
+                          <Typography variant="h4" color="primary">
+                            {estadisticas.resumen.total_avisos}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            Total Avisos
+                          </Typography>
+                        </Box>
+                      </Grid>
+                      <Grid size={{ xs: 6, md: 3 }}>
+                        <Box sx={{ textAlign: 'center', p: 2 }}>
+                          <Typography variant="h4" color="success.main">
+                            {estadisticas.resumen.total_fotos}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            Total Fotos
+                          </Typography>
+                        </Box>
+                      </Grid>
+                    </Grid>
+                  </CardContent>
+                </Card>
               </Grid>
 
-              <Grid size={12}>
-                <Typography variant="subtitle2">Trabajo realizado:</Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                  {selectedAviso.trabajo}
-                </Typography>
+              {/* Estados */}
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Card>
+                  <CardContent>
+                    <Typography variant="h6" sx={{ mb: 2 }}>
+                      Avisos por Estado
+                    </Typography>
+                    {estadisticas.avisos_por_estado.map((item) => (
+                      <Box key={item.estado} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography>
+                          <Chip label={item.estado || 'Sin estado'} size="small" />
+                        </Typography>
+                        <Typography fontWeight="bold">{item.count}</Typography>
+                      </Box>
+                    ))}
+                  </CardContent>
+                </Card>
               </Grid>
 
-              <Grid size={12}>
-                <Typography variant="subtitle2">Creado:</Typography>
-                <Typography variant="body2">
-                  {formatearFecha(selectedAviso.created_at)}
-                </Typography>
+              {/* Técnicos */}
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Card>
+                  <CardContent>
+                    <Typography variant="h6" sx={{ mb: 2 }}>
+                      Avisos por Técnico
+                    </Typography>
+                    {estadisticas.avisos_por_tecnico.map((item) => (
+                      <Box key={item.tecnico} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography>{item.tecnico}</Typography>
+                        <Typography fontWeight="bold">{item.count}</Typography>
+                      </Box>
+                    ))}
+                  </CardContent>
+                </Card>
+              </Grid>
+
+              {/* GPS Stats */}
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Card>
+                  <CardContent>
+                    <Typography variant="h6" sx={{ mb: 2 }}>
+                      Geolocalización
+                    </Typography>
+                    {estadisticas.gps_stats.map((item) => (
+                      <Box key={item.categoria} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography>{item.categoria}</Typography>
+                        <Typography fontWeight="bold">{item.count}</Typography>
+                      </Box>
+                    ))}
+                  </CardContent>
+                </Card>
+              </Grid>
+
+              {/* Fotos por Tipo */}
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Card>
+                  <CardContent>
+                    <Typography variant="h6" sx={{ mb: 2 }}>
+                      Fotos por Tipo
+                    </Typography>
+                    {estadisticas.fotos_por_tipo.map((item) => (
+                      <Box key={item.tipo} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography>
+                          <Chip label={item.tipo} size="small" />
+                        </Typography>
+                        <Typography fontWeight="bold">{item.count}</Typography>
+                      </Box>
+                    ))}
+                  </CardContent>
+                </Card>
               </Grid>
             </Grid>
           )}
+        </>
+      )}
+
+      {/* Dialog de detalle mejorado */}
+      <Dialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: { height: '80vh' }
+        }}
+      >
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box>
+            <Typography variant="h6">
+              Detalle del Aviso: {selectedAviso?.aviso}
+            </Typography>
+            {selectedAviso && (
+              <Box sx={{ mt: 1 }}>
+                <EstadoSelector
+                  currentEstado={selectedAviso.estado || 'pendiente'}
+                  avisoId={selectedAviso.id}
+                  avisoNumero={selectedAviso.aviso}
+                  onEstadoChange={handleEstadoChange}
+                />
+              </Box>
+            )}
+          </Box>
+        </DialogTitle>
+        
+        <DialogContent sx={{ p: 0 }}>
+          {detailLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+              <CircularProgress />
+            </Box>
+          ) : selectedAviso && (
+            <Box>
+              <Tabs value={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                <Tab label="Información" />
+                <Tab 
+                  label={`Fotos (${selectedAviso.total_fotos || 0})`} 
+                  icon={<PhotoIcon />} 
+                  iconPosition="start" 
+                />
+              </Tabs>
+
+              <Box sx={{ p: 3 }}>
+                {/* Información del Aviso */}
+                <Grid container spacing={3}>
+                  {/* Información básica */}
+                  <Grid size={12}>
+                    <Typography variant="h6" sx={{ mb: 2 }}>
+                      Información General
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Fecha y Hora de Inicio:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {formatearFecha(selectedAviso.fecha_inicio)}
+                    </Typography>
+                  </Grid>
+                  
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Hora de Término:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedAviso.hora_termino}
+                    </Typography>
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Despachador:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedAviso.despachador}
+                    </Typography>
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Técnico:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedAviso.tecnico}
+                    </Typography>
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Ayudante:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedAviso.ayudante}
+                    </Typography>
+                  </Grid>
+
+                  {selectedAviso.atendido_por && (
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        Atendido por:
+                      </Typography>
+                      <Typography variant="body1" sx={{ mb: 2 }}>
+                        {selectedAviso.atendido_por}
+                      </Typography>
+                    </Grid>
+                  )}
+
+                  {selectedAviso.direccion && (
+                    <Grid size={12}>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        Dirección:
+                      </Typography>
+                      <Typography variant="body1" sx={{ mb: 2 }}>
+                        {selectedAviso.direccion}
+                      </Typography>
+                    </Grid>
+                  )}
+
+                  {selectedAviso.latitud && selectedAviso.longitud && (
+                    <Grid size={12}>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        Coordenadas GPS:
+                      </Typography>
+                      <Typography variant="body1" sx={{ mb: 2 }}>
+                        <LocationIcon fontSize="small" color="success" sx={{ mr: 1, verticalAlign: 'middle' }} />
+                        Lat: {selectedAviso.latitud}, Lng: {selectedAviso.longitud}
+                        {selectedAviso.geolocalizacion_fuente && (
+                          <Chip 
+                            label={`Fuente: ${selectedAviso.geolocalizacion_fuente}`} 
+                            size="small" 
+                            sx={{ ml: 1 }} 
+                          />
+                        )}
+                      </Typography>
+                    </Grid>
+                  )}
+
+                  {/* Trabajo realizado */}
+                  <Grid size={12}>
+                    <Typography variant="h6" sx={{ mb: 2, mt: 2 }}>
+                      Trabajo Realizado
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+
+                  <Grid size={12}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Materiales utilizados:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedAviso.materiales}
+                    </Typography>
+                  </Grid>
+
+                  <Grid size={12}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Descripción del trabajo:
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 2 }}>
+                      {selectedAviso.trabajo}
+                    </Typography>
+                  </Grid>
+
+                  {/* Galería de fotos */}
+                  {selectedAviso.fotos && (
+                    <Grid size={12}>
+                      <Typography variant="h6" sx={{ mb: 2, mt: 2 }}>
+                        Evidencia Fotográfica
+                      </Typography>
+                      <Divider sx={{ mb: 2 }} />
+                      <PhotoGallery
+                        avisoId={selectedAviso.id}
+                        fotos={selectedAviso.fotos}
+                      />
+                    </Grid>
+                  )}
+
+                  {/* Información del sistema */}
+                  <Grid size={12}>
+                    <Typography variant="h6" sx={{ mb: 2, mt: 2 }}>
+                      Información del Sistema
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Creado:
+                    </Typography>
+                    <Typography variant="body2">
+                      {formatearFecha(selectedAviso.created_at)}
+                    </Typography>
+                  </Grid>
+
+                  {selectedAviso.updated_at && selectedAviso.updated_at !== selectedAviso.created_at && (
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        Última actualización:
+                      </Typography>
+                      <Typography variant="body2">
+                        {formatearFecha(selectedAviso.updated_at)}
+                      </Typography>
+                    </Grid>
+                  )}
+                </Grid>
+              </Box>
+            </Box>
+          )}
         </DialogContent>
+        
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)}>
             Cerrar
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Dialog de exportación */}
+      <ExportTools
+        selectedAvisos={selectedAvisos}
+        open={exportDialogOpen}
+        onClose={handleExportDialogClose}
+      />
     </Container>
   );
 };

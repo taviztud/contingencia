@@ -99,6 +99,113 @@ class ApiService {
   async eliminarAviso(id) {
     return this.delete(`/avisos/${id}`);
   }
+
+  // Estadísticas endpoints
+  async obtenerEstadisticas() {
+    return this.get('/estadisticas');
+  }
+
+  // Personal endpoints
+  async obtenerPersonal() {
+    return this.get('/personal');
+  }
+
+  // Exportación endpoints
+  async exportarExcel(avisoIds) {
+    const url = `${this.baseURL}/export/excel`;
+    
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ avisoIds }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      }
+
+      // Crear blob y descargar
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `avisos_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Error exportando Excel:', error);
+      throw error;
+    }
+  }
+
+  async exportarPDF(avisoId) {
+    const url = `${this.baseURL}/export/pdf/${avisoId}`;
+    
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      }
+
+      // Crear blob y descargar
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      
+      // Obtener nombre del archivo del header si está disponible
+      const contentDisposition = response.headers.get('content-disposition');
+      let filename = `aviso_${avisoId}.pdf`;
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+      
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Error exportando PDF:', error);
+      throw error;
+    }
+  }
+
+  // Archivos y descarga
+  getPhotoUrl(avisoId, tipo, archivo) {
+    return `${this.baseURL.replace('/contingencia/api', '')}/uploads/avisos/${avisoId}/${tipo}/${archivo}`;
+  }
+
+  async descargarFoto(avisoId, tipo, archivo) {
+    const url = this.getPhotoUrl(avisoId, tipo, archivo);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = archivo;
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 }
 
 export const apiService = new ApiService();

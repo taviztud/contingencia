@@ -1,0 +1,42 @@
+{
+  "tecnicos": [
+    {
+      "id": 1,
+      "nombre": "Ángel",
+      "activo": true,
+      "especialidad": "Instalaciones eléctricas"
+    },
+    {
+      "id": 2,
+      "nombre": "Sebastián", 
+      "activo": true,
+      "especialidad": "Redes y telecomunicaciones"
+    },
+    {
+      "id": 3,
+      "nombre": "Franko",
+      "activo": true,
+      "especialidad": "Mantenimiento general"
+    }
+  ],
+  "ayudantes": [
+    {
+      "id": 1,
+      "nombre": "Luis",
+      "activo": true,
+      "area": "Soporte técnico"
+    },
+    {
+      "id": 2,
+      "nombre": "Diego",
+      "activo": true,
+      "area": "Logística"
+    },
+    {
+      "id": 3,
+      "nombre": "Aaron",
+      "activo": true,
+      "area": "Materiales"
+    }
+  ]
+}
