@@ -11,7 +11,8 @@
       "Bash(node:*)",
       "Bash(touch:*)",
       "Bash(pkill:*)",
-      "Bash(git init:*)"
+      "Bash(git init:*)",
+      "Bash(sqlite3:*)"
     ],
     "deny": [],
     "ask": [],
