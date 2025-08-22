@@ -2,41 +2,125 @@
   "tecnicos": [
     {
       "id": 1,
-      "nombre": "Ángel",
+      "nombre": "Sebastián Adonis Bueno Yáñez",
       "activo": true,
-      "especialidad": "Instalaciones eléctricas"
+      "especialidad": "inspeccion monofasica"
     },
     {
       "id": 2,
-      "nombre": "Sebastián", 
+      "nombre": "Franko Lear Cubillos Guerrero",
       "activo": true,
-      "especialidad": "Redes y telecomunicaciones"
+      "especialidad": "inspeccion monofasica"
     },
     {
       "id": 3,
-      "nombre": "Franko",
+      "nombre": "Angel Ramon Castañeda Silva",
       "activo": true,
-      "especialidad": "Mantenimiento general"
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 4,
+      "nombre": "Juan Luís Yañez Catalan",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 5,
+      "nombre": "Alonso Andrés Corvalan Céspedes",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 6,
+      "nombre": "Dagoberto Felipe Fica Figueroa",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 7,
+      "nombre": "José Francisco Vera Cespedes",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 8,
+      "nombre": "Ruben Leopoldo Toro Tapia",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 9,
+      "nombre": "Sebastian Andres Quinteros Santis",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 10,
+      "nombre": "Brian Edmundo Castañeda Castañeda",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
     }
   ],
   "ayudantes": [
     {
       "id": 1,
-      "nombre": "Luis",
+      "nombre": "Sebastián Adonis Bueno Yáñez",
       "activo": true,
-      "area": "Soporte técnico"
+      "especialidad": "inspeccion monofasica"
     },
     {
       "id": 2,
-      "nombre": "Diego",
+      "nombre": "Franko Lear Cubillos Guerrero",
       "activo": true,
-      "area": "Logística"
+      "especialidad": "inspeccion monofasica"
     },
     {
       "id": 3,
-      "nombre": "Aaron",
+      "nombre": "Angel Ramon Castañeda Silva",
       "activo": true,
-      "area": "Materiales"
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 4,
+      "nombre": "Juan Luís Yañez Catalan",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 5,
+      "nombre": "Alonso Andrés Corvalan Céspedes",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 6,
+      "nombre": "Dagoberto Felipe Fica Figueroa",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 7,
+      "nombre": "José Francisco Vera Cespedes",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 8,
+      "nombre": "Ruben Leopoldo Toro Tapia",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 9,
+      "nombre": "Sebastian Andres Quinteros Santis",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
+    },
+    {
+      "id": 10,
+      "nombre": "Brian Edmundo Castañeda Castañeda",
+      "activo": true,
+      "especialidad": "inspeccion monofasica"
     }
   ]
 }

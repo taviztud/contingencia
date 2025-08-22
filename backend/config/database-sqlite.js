@@ -95,11 +95,19 @@ const initDatabase = async () => {
       )
     `);
 
-    // Crear índices
+    // Crear índices para optimizar consultas
     await dbRun('CREATE INDEX IF NOT EXISTS idx_aviso ON avisos(aviso)');
     await dbRun('CREATE INDEX IF NOT EXISTS idx_fecha_inicio ON avisos(fecha_inicio)');
     await dbRun('CREATE INDEX IF NOT EXISTS idx_tecnico ON avisos(tecnico)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_estado ON avisos(estado)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_ayudante ON avisos(ayudante)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_despachador ON avisos(despachador)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_fecha_estado ON avisos(fecha_inicio, estado)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_tecnico_fecha ON avisos(tecnico, fecha_inicio)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_created_at ON avisos(created_at)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_updated_at ON avisos(updated_at)');
     await dbRun('CREATE INDEX IF NOT EXISTS idx_aviso_tipo ON fotos(aviso_id, tipo)');
+    await dbRun('CREATE INDEX IF NOT EXISTS idx_foto_uploaded_at ON fotos(uploaded_at)');
 
     console.log('✅ Tablas SQLite creadas correctamente');
     

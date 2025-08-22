@@ -27,9 +27,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Framework**: Node.js with Express v5
 - **Port**: 3001 (production server)
 - **Base Path**: `/contingencia/api`
+- **Authentication**: JWT-based admin authentication
 - **File Uploads**: Multer v2 middleware for photo handling
 - **Storage**: Photos stored in `/uploads/avisos/[id]/[tipo]/`
-- **Security**: CORS, Helmet, file validation, size limits
+- **Security**: CORS, Helmet, JWT protection, file validation, size limits
 
 ### Database Schema (Implemented - SQLite)
 
@@ -68,59 +69,105 @@ The main form captures:
 - **Required fields**: aviso, fechaInicio, horaTermino, despachador, tecnico, ayudante, materiales, trabajo
 - **Optional fields**: atendidoPor, direccion
 - **Photo categories**: fachada (required), trabajo (required), poste (optional), otras (optional)
-- **Pre-defined options**: TECNICOS = ["Ángel", "Sebastián", "Franko"], AYUDANTES = ["Luis", "Diego", "Aaron"]
+- **Dynamic Personnel**: 10 technicians and 10 assistants loaded from `/backend/data/personal.json`
 
 ## Implemented API Endpoints
 
-- `POST /contingencia/api/avisos` - Create work order with photos (multipart/form-data or JSON)
-- `GET /contingencia/api/avisos` - List work orders with optional filters
+### Public Endpoints
 - `GET /contingencia/api/health` - Health check endpoint
+- `GET /contingencia/api/personal` - Get personnel (technicians and assistants)
+- `POST /contingencia/api/avisos` - Create work order with photos (multipart/form-data or JSON)
 
-## Planned API Endpoints
+### Authentication Endpoints
+- `POST /contingencia/api/auth/login` - Admin login (returns JWT token)
+- `GET /contingencia/api/auth/verify` - Verify JWT token validity
+- `POST /contingencia/api/auth/logout` - Admin logout
 
-- `GET /contingencia/api/avisos/:id` - Get work order details
+### Protected Admin Endpoints (Require JWT)
+- `GET /contingencia/api/avisos` - List work orders with optional filters
+- `GET /contingencia/api/avisos/:id` - Get work order details with photos
 - `PUT /contingencia/api/avisos/:id/estado` - Update work order status
-- `DELETE /contingencia/api/avisos/:id` - Delete work order
+- `DELETE /contingencia/api/avisos/:id` - Delete work order (with file cleanup)
+- `GET /contingencia/api/estadisticas` - Get system statistics
+- `POST /contingencia/api/export/excel` - Export selected avisos to Excel
+- `POST /contingencia/api/export/pdf/:id` - Export individual aviso to PDF
 
 ## Current Implementation Status
 
 ### ✅ Completed Features
 - **Full-stack application**: React frontend + Node.js backend + SQLite database
+- **CRUD Operations**: Complete Create, Read, Update, Delete for work orders
+- **JWT Authentication**: Secure admin-only access with login/logout functionality
 - **Photo Upload System**: Real file upload with multer, organized by aviso ID and photo type
 - **GPS Extraction**: Automatic extraction of GPS coordinates from photo EXIF data
 - **Form Validation**: Complete validation for required fields and mandatory photos
-- **Database**: SQLite with proper schema, foreign keys, and sample data
-- **Admin Panel**: Basic administrative interface for viewing work orders
-- **API Layer**: RESTful API with proper error handling and CORS configuration
+- **Database**: SQLite with proper schema, foreign keys, optimized indexes
+- **Admin Panel**: Complete administrative interface with filtering, statistics, export
+- **API Layer**: RESTful API with JWT protection, error handling, and CORS
+- **Dynamic Personnel**: 20 people loaded from JSON (10 technicians, 10 assistants)
+- **Export System**: Excel and PDF export capabilities
+- **Performance Optimizations**: Lazy loading, React.memo, database indexing
+- **Delete Confirmation**: Safe deletion with detailed confirmation dialogs
+- **Statistics Dashboard**: Real-time system statistics and analytics
 
 ### 🔄 Current Server Status
-- Backend server running on port 3001
-- Frontend dev server available on port 5173
-- Database contains sample data and real work orders
-- Photo uploads working with organized file structure
+- **Backend**: Running on port 3001 (production-ready)
+- **Frontend**: Dev server on port 5173 with hot reload
+- **Database**: Contains 8 active work orders with full functionality
+- **Authentication**: JWT-protected admin routes (admin/admin123)
+- **Personnel**: 20 people dynamically loaded from personal.json
+- **Photo uploads**: Working with organized file structure and GPS extraction
+- **All CRUD operations**: Create, view, edit, delete work orders functional
 
 ### 📁 Project Structure
 ```
 /backend/
-  ├── config/database-sqlite.js     # SQLite connection and schema
-  ├── controllers/                  # Business logic controllers
-  ├── middleware/                   # Upload and validation middleware
-  ├── routes/                       # API route definitions
-  ├── data/contingencia.db          # SQLite database file
-  └── server-simple.js              # Main server file
+  ├── config/database-sqlite.js     # SQLite connection and schema with indexes
+  ├── controllers/
+  │   ├── authController.js         # JWT authentication logic
+  │   └── avisosController-sqlite.js # Work order business logic
+  ├── middleware/
+  │   ├── auth.js                   # JWT verification middleware
+  │   ├── upload.js                 # File upload middleware
+  │   └── validation.js             # Input validation middleware
+  ├── routes/
+  │   ├── auth.js                   # Authentication routes
+  │   └── avisos-simple.js          # Work order routes
+  ├── data/
+  │   ├── contingencia.db           # SQLite database file
+  │   └── personal.json             # Personnel data (20 people)
+  └── server-simple.js              # Main server file with all endpoints
 
 /frontend/
   ├── src/
-  │   ├── components/               # Reusable UI components
-  │   ├── hooks/                    # Custom React hooks
-  │   ├── pages/                    # Main page components
-  │   ├── services/                 # API service layer
-  │   └── utils/                    # Constants and utilities
-  └── vite.config.js                # Vite configuration
+  │   ├── components/
+  │   │   ├── DeleteConfirmDialog.jsx    # Deletion confirmation
+  │   │   ├── EstadoSelector.jsx         # Status change component
+  │   │   ├── ExportTools.jsx            # Excel/PDF export
+  │   │   ├── LoginForm.jsx              # Authentication form
+  │   │   ├── PhotoGallery.jsx           # Photo viewer
+  │   │   ├── PhotoUpload.jsx            # File upload
+  │   │   └── ProtectedRoute.jsx         # Route protection
+  │   ├── contexts/
+  │   │   └── AuthContext.jsx            # JWT authentication context
+  │   ├── hooks/
+  │   │   ├── useAvisoForm.js            # Form state management
+  │   │   ├── useExif.js                 # GPS extraction
+  │   │   └── usePersonal.js             # Dynamic personnel loading
+  │   ├── pages/
+  │   │   ├── FormularioAvisoSimple.jsx  # Work order form
+  │   │   └── PanelAdmin.jsx             # Admin dashboard
+  │   ├── services/
+  │   │   ├── api.js                     # API client with JWT headers
+  │   │   └── auth.js                    # Authentication service
+  │   └── utils/
+  │       ├── constants.js               # App constants
+  │       └── theme.js                   # MUI theme
+  └── vite.config.js                     # Vite configuration
 
 /uploads/
-  ├── avisos/[id]/[tipo]/          # Organized photo storage
-  └── temp/                         # Temporary upload directory
+  ├── avisos/[id]/[tipo]/                # Organized photo storage
+  └── temp/                              # Temporary upload directory
 ```
 
 ## Development Commands
@@ -142,39 +189,56 @@ npm run lint   # Run ESLint
 
 ## Key Features Working
 
-1. **Form Submission**: Complete work order form with validation
-2. **Photo Upload**: Multi-category photo upload with preview
-3. **GPS Extraction**: Automatic GPS coordinate extraction from photos
-4. **Database Storage**: Persistent storage in SQLite with proper relationships
-5. **Admin Dashboard**: View and filter work orders
-6. **File Organization**: Photos organized by work order ID and type
-7. **Error Handling**: Comprehensive error handling across the stack
-
-## Next Development Priorities
-
-1. **Individual work order details view** in admin panel
-2. **Work order status management** (change status workflow)
-3. **Enhanced filtering and search** in admin panel
-4. **Photo gallery viewer** for work order details
-5. **Export functionality** for reports
-6. **Authentication system** for admin access
-7. **Production deployment** configuration
+1. **Form Submission**: Complete work order form with validation and dynamic personnel
+2. **Photo Upload**: Multi-category photo upload with preview and GPS extraction  
+3. **Admin Authentication**: JWT-based secure login/logout for admin panel
+4. **CRUD Operations**: Full Create, Read, Update, Delete functionality
+5. **Work Order Management**: Status changes, filtering, detailed view with photos
+6. **Statistics Dashboard**: Real-time analytics and system statistics
+7. **Export System**: Excel and PDF export capabilities
+8. **Database Storage**: Optimized SQLite with indexes and relationships
+9. **File Organization**: Photos organized by work order ID and type with cleanup
+10. **Performance**: Lazy loading, memoization, and optimized queries
+11. **Error Handling**: Comprehensive error handling and user feedback
 
 ## Dependencies
 
 ### Backend Key Dependencies
 - express: ^5.1.0
-- multer: ^2.0.2
-- sqlite3: ^5.1.7
-- cors: ^2.8.5
-- helmet: ^8.1.0
+- **jsonwebtoken: ^9.0.2** - JWT authentication
+- **bcryptjs: ^3.0.2** - Password hashing
+- multer: ^2.0.2 - File uploads
+- sqlite3: ^5.1.7 - Database
+- cors: ^2.8.5 - Cross-origin requests
+- helmet: ^8.1.0 - Security headers
+- **pdfkit: ^0.17.1** - PDF generation
+- **xlsx: ^0.18.5** - Excel export
 
 ### Frontend Key Dependencies
-- react: ^19.1.1
-- @mui/material: ^7.3.1
-- exifr: ^7.1.3
-- react-router-dom: ^7.8.1
-- vite: ^7.1.2
+- react: ^19.1.1 - UI framework
+- @mui/material: ^7.3.1 - UI components
+- exifr: ^7.1.3 - GPS extraction
+- react-router-dom: ^7.8.1 - Routing
+- vite: ^7.1.2 - Build tool
+
+## Authentication & Security
+
+### Admin Credentials
+- **Username**: `admin`
+- **Password**: `admin123` (configurable via env variables)
+
+### JWT Configuration
+- **Secret**: Configurable via `JWT_SECRET` env variable
+- **Expiration**: 24 hours
+- **Storage**: localStorage on frontend
+- **Auto-logout**: On token expiration
+
+### Security Features
+- **Protected routes**: All admin endpoints require JWT
+- **Input validation**: File type, size, and content validation
+- **CORS**: Configured for specific origins
+- **File cleanup**: Automatic cleanup on work order deletion
+- **Error handling**: Comprehensive error responses
 
 # important-instruction-reminders
 Do what has been asked; nothing more, nothing less.

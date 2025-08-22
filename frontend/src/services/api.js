@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../utils/constants';
+import authService from './auth';
 
 class ApiService {
   constructor() {
@@ -11,6 +12,7 @@ class ApiService {
     const config = {
       headers: {
         'Content-Type': 'application/json',
+        ...authService.getAuthHeader(),
         ...options.headers,
       },
       ...options,
@@ -23,6 +25,15 @@ class ApiService {
 
     try {
       const response = await fetch(url, config);
+      
+      // Handle authentication errors
+      if (response.status === 401) {
+        // Token expired or invalid, clear auth and redirect to login
+        authService.clearAuth();
+        window.dispatchEvent(new CustomEvent('auth:logout'));
+        throw new Error('Sesión expirada. Por favor inicia sesión nuevamente.');
+      }
+
       const data = await response.json();
 
       if (!response.ok) {
@@ -119,6 +130,7 @@ class ApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authService.getAuthHeader(),
         },
         body: JSON.stringify({ avisoIds }),
       });
@@ -154,6 +166,7 @@ class ApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authService.getAuthHeader(),
         },
       });
 

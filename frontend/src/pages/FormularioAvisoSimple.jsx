@@ -15,12 +15,14 @@ import {
   Alert,
   CircularProgress
 } from "@mui/material";
-import { TECNICOS, AYUDANTES, FOTO_TIPOS } from "../utils/constants";
+import { FOTO_TIPOS } from "../utils/constants";
 import { useAvisoForm } from "../hooks/useAvisoForm";
 import { useExif } from "../hooks/useExif";
+import { usePersonal } from "../hooks/usePersonal";
 import { PhotoUpload } from "../components/PhotoUpload";
 
 export const FormularioAvisoSimple = () => {
+  const { tecnicos, ayudantes, loading: personalLoading } = usePersonal();
   const [form, setForm] = useState({
     aviso: "",
     fechaInicio: "",
@@ -245,7 +247,7 @@ export const FormularioAvisoSimple = () => {
                 label="Técnico"
                 onChange={handleChange}
               >
-                {TECNICOS.map((tecnico) => (
+                {tecnicos.map((tecnico) => (
                   <MenuItem key={tecnico} value={tecnico}>
                     {tecnico}
                   </MenuItem>
@@ -261,7 +263,7 @@ export const FormularioAvisoSimple = () => {
                 label="Ayudante"
                 onChange={handleChange}
               >
-                {AYUDANTES.map((ayudante) => (
+                {ayudantes.map((ayudante) => (
                   <MenuItem key={ayudante} value={ayudante}>
                     {ayudante}
                   </MenuItem>

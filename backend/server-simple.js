@@ -8,6 +8,8 @@ const PDFDocument = require('pdfkit');
 require('dotenv').config();
 
 const { testConnection, initDatabase, dbAll, dbRun, dbGet } = require('./config/database-sqlite');
+const authRoutes = require('./routes/auth');
+const { authenticateAdmin } = require('./middleware/auth');
 
 const app = express();
 const PORT = 3001; // Puerto diferente para evitar conflictos
@@ -58,6 +60,9 @@ app.use(express.urlencoded({ extended: true }));
 // Servir archivos estáticos (fotos)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
+// Authentication routes
+app.use('/contingencia/api/auth', authRoutes);
+
 // Health check
 app.get('/contingencia/api/health', (req, res) => {
   console.log('Health check ejecutándose...');
@@ -68,8 +73,8 @@ app.get('/contingencia/api/health', (req, res) => {
   });
 });
 
-// GET avisos
-app.get('/contingencia/api/avisos', async (req, res) => {
+// GET avisos (protected for admin panel)
+app.get('/contingencia/api/avisos', authenticateAdmin, async (req, res) => {
   try {
     console.log('GET /avisos ejecutándose...');
     const avisos = await dbAll('SELECT * FROM avisos ORDER BY created_at DESC');
@@ -182,8 +187,8 @@ app.post('/contingencia/api/avisos', (req, res, next) => {
   }
 });
 
-// GET avisos/:id - Obtener aviso con fotos
-app.get('/contingencia/api/avisos/:id', async (req, res) => {
+// GET avisos/:id - Obtener aviso con fotos (protected)
+app.get('/contingencia/api/avisos/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     console.log(`GET /avisos/${id} ejecutándose...`);
@@ -241,8 +246,8 @@ app.get('/contingencia/api/avisos/:id', async (req, res) => {
   }
 });
 
-// PUT avisos/:id/estado - Cambiar estado de aviso
-app.put('/contingencia/api/avisos/:id/estado', async (req, res) => {
+// PUT avisos/:id/estado - Cambiar estado de aviso (protected)
+app.put('/contingencia/api/avisos/:id/estado', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { estado } = req.body;
@@ -290,8 +295,8 @@ app.put('/contingencia/api/avisos/:id/estado', async (req, res) => {
   }
 });
 
-// GET estadísticas
-app.get('/contingencia/api/estadisticas', async (req, res) => {
+// GET estadísticas (protected)
+app.get('/contingencia/api/estadisticas', authenticateAdmin, async (req, res) => {
   try {
     console.log('GET /estadisticas ejecutándose...');
     
@@ -379,6 +384,60 @@ app.get('/contingencia/api/estadisticas', async (req, res) => {
   }
 });
 
+// DELETE avisos/:id - Eliminar aviso (protected)
+app.delete('/contingencia/api/avisos/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    console.log(`DELETE /avisos/${id} ejecutándose...`);
+    
+    // Verificar que el aviso existe
+    const avisoExiste = await dbGet('SELECT id, aviso FROM avisos WHERE id = ?', [id]);
+    if (!avisoExiste) {
+      return res.status(404).json({
+        success: false,
+        message: 'Aviso no encontrado'
+      });
+    }
+
+    // Eliminar archivos físicos asociados al aviso
+    const fs = require('fs').promises;
+    const avisoDir = path.join(__dirname, `../uploads/avisos/${id}`);
+    try {
+      await fs.rmdir(avisoDir, { recursive: true });
+      console.log(`Directorio de fotos eliminado: ${avisoDir}`);
+    } catch (error) {
+      console.warn(`No se pudo eliminar directorio de fotos: ${error.message}`);
+    }
+
+    // Eliminar aviso de base de datos (CASCADE eliminará fotos automáticamente)
+    const result = await dbRun('DELETE FROM avisos WHERE id = ?', [id]);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Aviso no encontrado'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Aviso ${avisoExiste.aviso} eliminado correctamente`,
+      data: {
+        id: parseInt(id),
+        aviso: avisoExiste.aviso,
+        eliminado: true
+      }
+    });
+    
+  } catch (error) {
+    console.error('Error eliminando aviso:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
+
 // GET personal (técnicos y ayudantes)
 app.get('/contingencia/api/personal', async (req, res) => {
   try {
@@ -401,8 +460,8 @@ app.get('/contingencia/api/personal', async (req, res) => {
   }
 });
 
-// POST exportar excel
-app.post('/contingencia/api/export/excel', async (req, res) => {
+// POST exportar excel (protected)
+app.post('/contingencia/api/export/excel', authenticateAdmin, async (req, res) => {
   try {
     console.log('POST /export/excel ejecutándose...');
     const { avisoIds } = req.body;
@@ -500,8 +559,8 @@ app.post('/contingencia/api/export/excel', async (req, res) => {
   }
 });
 
-// POST exportar PDF individual
-app.post('/contingencia/api/export/pdf/:id', async (req, res) => {
+// POST exportar PDF individual (protected)
+app.post('/contingencia/api/export/pdf/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     console.log(`POST /export/pdf/${id} ejecutándose...`);

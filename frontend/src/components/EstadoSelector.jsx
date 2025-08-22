@@ -110,9 +110,12 @@ export const EstadoSelector = ({
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Aviso: <strong>{avisoNumero}</strong>
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Estado actual: <Chip label={currentConfig.label} color={currentConfig.color} size="small" />
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="body2" color="text.secondary">
+                Estado actual:
+              </Typography>
+              <Chip label={currentConfig.label} color={currentConfig.color} size="small" />
+            </Box>
           </Box>
 
           {error && (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Container,
   Box,
@@ -40,15 +40,18 @@ import {
   Assessment as AssessmentIcon,
   FileDownload as FileDownloadIcon,
   SelectAll as SelectAllIcon,
-  ClearAll as ClearAllIcon
+  ClearAll as ClearAllIcon,
+  Delete as DeleteIcon
 } from "@mui/icons-material";
 import { apiService } from "../services/api";
-import { TECNICOS, AYUDANTES } from "../utils/constants";
 import { PhotoGallery } from "../components/PhotoGallery";
+import { usePersonal } from "../hooks/usePersonal";
 import { EstadoSelector } from "../components/EstadoSelector";
 import { ExportTools } from "../components/ExportTools";
+import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
 
 export const PanelAdmin = () => {
+  const { tecnicos, ayudantes, loading: personalLoading } = usePersonal();
   const [avisos, setAvisos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -60,6 +63,9 @@ export const PanelAdmin = () => {
   const [statsLoading, setStatsLoading] = useState(false);
   const [selectedAvisos, setSelectedAvisos] = useState([]);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [avisoToDelete, setAvisoToDelete] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [filters, setFilters] = useState({
     tecnico: "",
     estado: "",
@@ -67,7 +73,7 @@ export const PanelAdmin = () => {
     fechaHasta: ""
   });
 
-  const cargarAvisos = async () => {
+  const cargarAvisos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -78,11 +84,11 @@ export const PanelAdmin = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
 
   useEffect(() => {
     cargarAvisos();
-  }, []);
+  }, [cargarAvisos]);
 
   useEffect(() => {
     if (tabValue === 1 && !estadisticas) {
@@ -90,25 +96,25 @@ export const PanelAdmin = () => {
     }
   }, [tabValue, estadisticas]);
 
-  const handleFilterChange = (e) => {
+  const handleFilterChange = useCallback((e) => {
     const { name, value } = e.target;
     setFilters(prev => ({ ...prev, [name]: value }));
-  };
+  }, []);
 
-  const aplicarFiltros = () => {
+  const aplicarFiltros = useCallback(() => {
     cargarAvisos();
-  };
+  }, [cargarAvisos]);
 
-  const limpiarFiltros = () => {
+  const limpiarFiltros = useCallback(() => {
     setFilters({
       tecnico: "",
       estado: "",
       fechaDesde: "",
       fechaHasta: ""
     });
-  };
+  }, []);
 
-  const verDetalle = async (aviso) => {
+  const verDetalle = useCallback(async (aviso) => {
     setDetailLoading(true);
     setDialogOpen(true);
     try {
@@ -120,9 +126,9 @@ export const PanelAdmin = () => {
     } finally {
       setDetailLoading(false);
     }
-  };
+  }, []);
 
-  const cargarEstadisticas = async () => {
+  const cargarEstadisticas = useCallback(async () => {
     try {
       setStatsLoading(true);
       const response = await apiService.obtenerEstadisticas();
@@ -132,7 +138,7 @@ export const PanelAdmin = () => {
     } finally {
       setStatsLoading(false);
     }
-  };
+  }, []);
 
   const handleEstadoChange = async (avisoId, nuevoEstado) => {
     try {
@@ -198,6 +204,46 @@ export const PanelAdmin = () => {
   const handleExportDialogClose = () => {
     setExportDialogOpen(false);
   };
+
+  const handleDeleteClick = useCallback((aviso) => {
+    setAvisoToDelete(aviso);
+    setDeleteDialogOpen(true);
+  }, []);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!avisoToDelete) return;
+
+    try {
+      setDeleteLoading(true);
+      await apiService.eliminarAviso(avisoToDelete.id);
+      
+      // Actualizar la lista local
+      setAvisos(prev => prev.filter(aviso => aviso.id !== avisoToDelete.id));
+      
+      // Limpiar selecciones si el aviso eliminado estaba seleccionado
+      setSelectedAvisos(prev => prev.filter(id => id !== avisoToDelete.id));
+      
+      // Cerrar dialog
+      setDeleteDialogOpen(false);
+      setAvisoToDelete(null);
+      
+      // Recargar estadísticas si estamos en esa pestaña
+      if (tabValue === 1) {
+        cargarEstadisticas();
+      }
+      
+    } catch (error) {
+      console.error('Error eliminando aviso:', error);
+      setError(error.message || 'Error al eliminar el aviso');
+    } finally {
+      setDeleteLoading(false);
+    }
+  }, [avisoToDelete, tabValue, cargarEstadisticas]);
+
+  const handleDeleteCancel = useCallback(() => {
+    setDeleteDialogOpen(false);
+    setAvisoToDelete(null);
+  }, []);
 
   const formatearFecha = (fecha) => {
     if (!fecha) return "-";
@@ -298,7 +344,7 @@ export const PanelAdmin = () => {
                       onChange={handleFilterChange}
                     >
                       <MenuItem value="">Todos</MenuItem>
-                      {TECNICOS.map((tecnico) => (
+                      {tecnicos.map((tecnico) => (
                         <MenuItem key={tecnico} value={tecnico}>
                           {tecnico}
                         </MenuItem>
@@ -444,13 +490,24 @@ export const PanelAdmin = () => {
                               <PhotoIcon color="action" fontSize="small" />
                             </TableCell>
                             <TableCell align="center">
-                              <IconButton
-                                color="primary"
-                                onClick={() => verDetalle(aviso)}
-                                size="small"
-                              >
-                                <VisibilityIcon />
-                              </IconButton>
+                              <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
+                                <IconButton
+                                  color="primary"
+                                  onClick={() => verDetalle(aviso)}
+                                  size="small"
+                                  title="Ver detalles"
+                                >
+                                  <VisibilityIcon />
+                                </IconButton>
+                                <IconButton
+                                  color="error"
+                                  onClick={() => handleDeleteClick(aviso)}
+                                  size="small"
+                                  title="Eliminar aviso"
+                                >
+                                  <DeleteIcon />
+                                </IconButton>
+                              </Box>
                             </TableCell>
                           </TableRow>
                         ))
@@ -516,10 +573,10 @@ export const PanelAdmin = () => {
                       Avisos por Estado
                     </Typography>
                     {estadisticas.avisos_por_estado.map((item) => (
-                      <Box key={item.estado} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography>
+                      <Box key={item.estado} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Box>
                           <Chip label={item.estado || 'Sin estado'} size="small" />
-                        </Typography>
+                        </Box>
                         <Typography fontWeight="bold">{item.count}</Typography>
                       </Box>
                     ))}
@@ -569,10 +626,10 @@ export const PanelAdmin = () => {
                       Fotos por Tipo
                     </Typography>
                     {estadisticas.fotos_por_tipo.map((item) => (
-                      <Box key={item.tipo} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography>
+                      <Box key={item.tipo} sx={{ mb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Box>
                           <Chip label={item.tipo} size="small" />
-                        </Typography>
+                        </Box>
                         <Typography fontWeight="bold">{item.count}</Typography>
                       </Box>
                     ))}
@@ -810,6 +867,15 @@ export const PanelAdmin = () => {
         selectedAvisos={selectedAvisos}
         open={exportDialogOpen}
         onClose={handleExportDialogClose}
+      />
+
+      {/* Dialog de confirmación de eliminación */}
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        avisoData={avisoToDelete}
+        isLoading={deleteLoading}
       />
     </Container>
   );
