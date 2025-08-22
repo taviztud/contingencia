@@ -1,31 +1,77 @@
 import React from "react";
-import {
-  List,
-  ListItem,
-  ListItemText,
-  IconButton,
-  Typography
-} from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { Box, Typography, Button, Chip } from "@mui/material";
+import { formatFileSize } from "../utils/imageCompression";
 
-export const FileList = ({ items, onRemove }) => (
-  <List sx={{ mt: 1 }}>
-    {items.map((file, index) => (
-      <ListItem
-        key={`${file.name}-${index}`}
-        secondaryAction={
-          <IconButton edge="end" aria-label="delete" onClick={() => onRemove(index)}>
-            <DeleteIcon />
-          </IconButton>
-        }
-      >
-        <ListItemText primary={file.name} sx={{ fontSize: "0.90rem" }} />
-      </ListItem>
-    ))}
-    {items.length === 0 && (
-      <Typography variant="caption" sx={{ fontSize: "0.80rem" }} color="text.secondary">
-        Aún no se han agregado archivos.
-      </Typography>
-    )}
-  </List>
-);
+export const FileList = ({ items = [], onRemove }) => {
+  if (!items || items.length === 0) {
+    return null;
+  }
+
+  return (
+    <Box sx={{ mt: 2 }}>
+      {items.map((item, index) => (
+        <Box 
+          key={index} 
+          sx={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'space-between',
+            mb: 1,
+            p: 1,
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: 1,
+            bgcolor: 'background.paper'
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+            <Typography 
+              variant="body2" 
+              sx={{ fontWeight: 500 }}
+              noWrap
+            >
+              {item.originalName || item.name}
+            </Typography>
+            
+            <Chip 
+              label={formatFileSize(item.size)} 
+              size="small" 
+              variant="outlined"
+              color="primary"
+            />
+            
+            {item.compressed && (
+              <Chip 
+                label="Comprimida" 
+                size="small" 
+                color="success"
+                variant="filled"
+              />
+            )}
+            
+            {item.gpsData && (
+              <Chip 
+                label="GPS" 
+                size="small" 
+                color="info"
+                variant="filled"
+              />
+            )}
+          </Box>
+          
+          {onRemove && (
+            <Button 
+              size="small" 
+              color="error"
+              variant="outlined"
+              onClick={() => onRemove(index)}
+              sx={{ ml: 1 }}
+            >
+              Eliminar
+            </Button>
+          )}
+        </Box>
+      ))}
+    </Box>
+  );
+};

@@ -6,6 +6,29 @@ export const theme = createTheme({
     background: { default: "#f3f7fd" }, // Fondo suave
   },
   typography: {
-    allVariants: { fontSize: "0.90rem" },
+    fontSize: 14, // Base font size
+    allVariants: { 
+      fontSize: "0.90rem",
+    },
+    subtitle1: {
+      fontSize: "0.90rem",
+      fontWeight: 600,
+    },
+    body2: {
+      fontSize: "0.80rem",
+    },
+    caption: {
+      fontSize: "0.80rem",
+    },
+  },
+  components: {
+    // TextField helper text font size
+    MuiFormHelperText: {
+      styleOverrides: {
+        root: {
+          fontSize: "0.80rem",
+        },
+      },
+    },
   },
 });

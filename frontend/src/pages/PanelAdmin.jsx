@@ -41,13 +41,15 @@ import {
   FileDownload as FileDownloadIcon,
   SelectAll as SelectAllIcon,
   ClearAll as ClearAllIcon,
-  Delete as DeleteIcon
+  Delete as DeleteIcon,
+  Edit as EditIcon
 } from "@mui/icons-material";
 import { apiService } from "../services/api";
 import { PhotoGallery } from "../components/PhotoGallery";
 import { usePersonal } from "../hooks/usePersonal";
 import { EstadoSelector } from "../components/EstadoSelector";
 import { ExportTools } from "../components/ExportTools";
+import { EditAvisoDialog } from "../components/EditAvisoDialog";
 import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
 
 export const PanelAdmin = () => {
@@ -66,6 +68,8 @@ export const PanelAdmin = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [avisoToDelete, setAvisoToDelete] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [avisoToEdit, setAvisoToEdit] = useState(null);
   const [filters, setFilters] = useState({
     tecnico: "",
     estado: "",
@@ -244,6 +248,28 @@ export const PanelAdmin = () => {
     setDeleteDialogOpen(false);
     setAvisoToDelete(null);
   }, []);
+
+  const handleEditClick = useCallback((aviso) => {
+    setAvisoToEdit(aviso);
+    setEditDialogOpen(true);
+  }, []);
+
+  const handleEditClose = useCallback(() => {
+    setEditDialogOpen(false);
+    setAvisoToEdit(null);
+  }, []);
+
+  const handleAvisoUpdated = useCallback((updatedAviso) => {
+    // Actualizar la lista local
+    setAvisos(prev => prev.map(aviso => 
+      aviso.id === updatedAviso.id ? updatedAviso : aviso
+    ));
+    
+    // Si el aviso seleccionado es el que se actualizó, actualizar también
+    if (selectedAviso && selectedAviso.id === updatedAviso.id) {
+      setSelectedAviso(updatedAviso);
+    }
+  }, [selectedAviso]);
 
   const formatearFecha = (fecha) => {
     if (!fecha) return "-";
@@ -498,6 +524,14 @@ export const PanelAdmin = () => {
                                   title="Ver detalles"
                                 >
                                   <VisibilityIcon />
+                                </IconButton>
+                                <IconButton
+                                  color="secondary"
+                                  onClick={() => handleEditClick(aviso)}
+                                  size="small"
+                                  title="Editar aviso"
+                                >
+                                  <EditIcon />
                                 </IconButton>
                                 <IconButton
                                   color="error"
@@ -768,9 +802,11 @@ export const PanelAdmin = () => {
                       <Typography variant="subtitle2" color="text.secondary">
                         Coordenadas GPS:
                       </Typography>
-                      <Typography variant="body1" sx={{ mb: 2 }}>
-                        <LocationIcon fontSize="small" color="success" sx={{ mr: 1, verticalAlign: 'middle' }} />
-                        Lat: {selectedAviso.latitud}, Lng: {selectedAviso.longitud}
+                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                        <LocationIcon fontSize="small" color="success" sx={{ mr: 1 }} />
+                        <Typography variant="body1" component="span">
+                          Lat: {selectedAviso.latitud}, Lng: {selectedAviso.longitud}
+                        </Typography>
                         {selectedAviso.geolocalizacion_fuente && (
                           <Chip 
                             label={`Fuente: ${selectedAviso.geolocalizacion_fuente}`} 
@@ -778,7 +814,7 @@ export const PanelAdmin = () => {
                             sx={{ ml: 1 }} 
                           />
                         )}
-                      </Typography>
+                      </Box>
                     </Grid>
                   )}
 
@@ -876,6 +912,14 @@ export const PanelAdmin = () => {
         onConfirm={handleDeleteConfirm}
         avisoData={avisoToDelete}
         isLoading={deleteLoading}
+      />
+
+      {/* Dialog de edición de aviso */}
+      <EditAvisoDialog
+        open={editDialogOpen}
+        onClose={handleEditClose}
+        aviso={avisoToEdit}
+        onAvisoUpdated={handleAvisoUpdated}
       />
     </Container>
   );

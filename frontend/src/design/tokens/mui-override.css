@@ -1,0 +1,206 @@
+/* Overrides para MUI que demuestran el sistema MD3-Pastel funcionando */
+
+/* Aplicar tipografía MD3-Pastel a Material UI */
+.MuiTypography-h4 {
+  font-size: var(--fs-h) !important;
+  font-weight: 700 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+.MuiTypography-h6 {
+  font-size: var(--fs-h) !important;
+  font-weight: 500 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+.MuiTypography-body1,
+.MuiTypography-body2 {
+  font-size: var(--fs-body1) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+/* Aplicar colores MD3-Pastel a botones */
+.MuiButton-contained {
+  background-color: var(--md-sys-color-primary) !important;
+  color: var(--md-on-primary) !important;
+  border-radius: 20px !important;
+  font-size: var(--font-base) !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  box-shadow: var(--elev-2) !important;
+}
+
+.MuiButton-contained:hover {
+  background-color: var(--md-sys-color-primary) !important;
+  filter: brightness(0.95) !important;
+  box-shadow: var(--elev-4) !important;
+}
+
+.MuiButton-outlined {
+  border-color: var(--md-outline) !important;
+  color: var(--md-sys-color-primary) !important;
+  border-radius: 20px !important;
+  font-size: var(--font-base) !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+}
+
+.MuiButton-outlined:hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent) !important;
+  border-color: var(--md-outline) !important;
+}
+
+/* Aplicar sistema de superficie MD3-Pastel */
+.MuiCard-root {
+  background-color: var(--md-sys-color-surface) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--elev-1) !important;
+}
+
+.MuiCard-root:hover {
+  box-shadow: var(--elev-3) !important;
+}
+
+.MuiPaper-root {
+  background-color: var(--md-sys-color-surface) !important;
+  border-radius: 12px !important;
+}
+
+/* Aplicar colores de tabs MD3-Pastel */
+.MuiTabs-root {
+  border-bottom: 1px solid var(--md-divider) !important;
+}
+
+.MuiTab-root {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px !important;
+  text-transform: uppercase !important;
+  color: var(--md-on-surface-variant) !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+.MuiTab-root.Mui-selected {
+  color: var(--md-sys-color-primary) !important;
+}
+
+.MuiTabs-indicator {
+  background-color: var(--md-sys-color-primary) !important;
+  height: 2px !important;
+}
+
+/* Aplicar colores de tabla MD3-Pastel */
+.MuiTableHead-root .MuiTableCell-root {
+  background-color: var(--md-surface-container-high) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  border-bottom: 2px solid var(--md-divider) !important;
+}
+
+.MuiTableBody-root .MuiTableCell-root {
+  font-size: 12px !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border-bottom: 1px solid var(--md-outline-variant) !important;
+}
+
+.MuiTableRow-root:hover {
+  background-color: var(--md-surface-container-low) !important;
+}
+
+.MuiTableRow-root:nth-of-type(even) {
+  background-color: var(--md-surface-container-lowest) !important;
+}
+
+/* Aplicar container MD3-Pastel */
+.MuiContainer-root {
+  max-width: 1280px !important;
+  padding: 0 24px !important;
+  background-color: var(--md-sys-color-background) !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+/* Aplicar espaciado MD3-Pastel */
+.MuiCardContent-root {
+  padding: 24px !important;
+}
+
+/* Aplicar Alert MD3-Pastel */
+.MuiAlert-root {
+  border-radius: 12px !important;
+  font-family: Inter, Roboto, system-ui !important;
+  font-size: var(--fs-body1) !important;
+}
+
+.MuiAlert-standardError {
+  background-color: var(--md-toast-error-container) !important;
+  color: var(--md-toast-error-text) !important;
+  border: 1px solid var(--md-toast-error-border) !important;
+}
+
+/* Aplicar chip MD3-Pastel */
+.MuiChip-root {
+  border-radius: 14px !important;
+  height: 28px !important;
+  font-size: 0.82rem !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+.MuiChip-filled {
+  background-color: var(--md-sys-color-primary-container) !important;
+  color: var(--md-sys-color-primary) !important;
+}
+
+/* Aplicar campos de formulario MD3-Pastel */
+.MuiTextField-root,
+.MuiFormControl-root {
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+.MuiInputBase-root {
+  font-size: var(--fs-body1) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: Inter, Roboto, system-ui !important;
+}
+
+.MuiOutlinedInput-root {
+  border-radius: 6px !important;
+}
+
+.MuiOutlinedInput-notchedOutline {
+  border-color: var(--md-outline) !important;
+}
+
+.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: var(--md-outline) !important;
+}
+
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--md-sys-color-primary) !important;
+  border-width: 2px !important;
+}
+
+/* Aplicar iconos MD3-Pastel */
+.MuiSvgIcon-root {
+  font-size: var(--icon-size-md) !important;
+}
+
+.MuiIconButton-root {
+  padding: var(--spacing-sm) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.MuiIconButton-root:hover {
+  background-color: var(--md-sys-color-surface-container-high) !important;
+}
+
+/* Body styling para MD3-Pastel */
+body {
+  background-color: var(--md-sys-color-background) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: Inter, Roboto, system-ui !important;
+  font-size: var(--font-base) !important;
+}

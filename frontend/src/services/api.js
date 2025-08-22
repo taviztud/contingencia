@@ -107,6 +107,10 @@ class ApiService {
     return this.put(`/avisos/${id}/estado`, { estado });
   }
 
+  async actualizarAviso(id, avisoData) {
+    return this.put(`/avisos/${id}`, avisoData);
+  }
+
   async eliminarAviso(id) {
     return this.delete(`/avisos/${id}`);
   }

@@ -29,11 +29,16 @@ export const useAvisoForm = () => {
           apiData.append('longitud', formData.gps.longitud);
         }
 
-        // Agregar archivos por categoría
+        // Agregar archivos por categoría (ya comprimidos)
         Object.entries(formData.fotos).forEach(([tipo, files]) => {
           files.forEach(fileObj => {
             if (fileObj.file) {
+              // Los archivos ya vienen comprimidos desde PhotoUpload
               apiData.append(tipo, fileObj.file);
+              
+              // Log para verificar compresión
+              const sizeInMB = (fileObj.file.size / 1024 / 1024).toFixed(2);
+              console.log(`Enviando ${tipo}: ${fileObj.file.name} (${sizeInMB}MB)${fileObj.compressed ? ' [COMPRIMIDO]' : ' [ORIGINAL]'}`);
             }
           });
         });

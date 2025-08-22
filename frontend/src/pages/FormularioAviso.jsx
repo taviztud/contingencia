@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Container,
   Box,
@@ -12,13 +12,17 @@ import {
   MenuItem,
   Button,
   Divider,
-  Alert
+  Alert,
+  CircularProgress
 } from "@mui/material";
-import { PhotoUpload } from "../components/PhotoUpload";
+import { FOTO_TIPOS } from "../utils/constants";
+import { useAvisoForm } from "../hooks/useAvisoForm";
 import { useExif } from "../hooks/useExif";
-import { TECNICOS, AYUDANTES, FOTO_TIPOS } from "../utils/constants";
+import { usePersonal } from "../hooks/usePersonal";
+import { PhotoUpload } from "../components/PhotoUpload";
 
 export const FormularioAviso = () => {
+  const { tecnicos, ayudantes, loading: personalLoading } = usePersonal();
   const [form, setForm] = useState({
     aviso: "",
     fechaInicio: "",
@@ -40,35 +44,42 @@ export const FormularioAviso = () => {
   });
 
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
-  const { gpsData, extractGpsFromFile, resetGpsData } = useExif();
+
+  const { loading, error, success, enviarAviso, resetForm } = useAvisoForm();
+  const { gpsData, extractGpsFromFile, resetGpsData, setGpsDataManually } = useExif();
   const [gpsExtracted, setGpsExtracted] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-    // Limpiar error del campo al escribir
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: null }));
+    
+    // Limpiar mensajes al escribir
+    if (error || success) {
+      resetForm();
     }
   };
 
   const handlePhotoUpload = async (e, tipo) => {
+    // Los archivos ya vienen procesados desde PhotoUpload (comprimidos + GPS extraído)
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    const fileObjects = files.map(f => ({ name: f.name, file: f }));
-    
     setFotos(prev => ({
       ...prev,
-      [tipo]: [...prev[tipo], ...fileObjects]
+      [tipo]: [...prev[tipo], ...files] // files ya son objetos con gpsData
     }));
 
-    // Extraer GPS de la primera foto subida si aún no se ha hecho
-    if (!gpsExtracted && files[0]) {
-      const hasGps = await extractGpsFromFile(files[0]);
-      if (hasGps) {
+    // Usar GPS de la primera foto que lo tenga
+    if (!gpsExtracted) {
+      const fileWithGps = files.find(fileObj => fileObj.gpsData);
+      if (fileWithGps) {
         setGpsExtracted(true);
+        // Actualizar estado GPS con los datos pre-extraídos
+        const gps = fileWithGps.gpsData;
+        console.log('Usando GPS pre-extraído:', gps);
+        
+        // Actualizar el hook useExif con datos pre-extraídos
+        setGpsDataManually(gps);
       }
     }
 
@@ -80,12 +91,6 @@ export const FormularioAviso = () => {
       ...prev,
       [tipo]: prev[tipo].filter((_, i) => i !== index)
     }));
-
-    // Si se elimina la primera foto y tenía GPS, resetear
-    if (tipo === FOTO_TIPOS.FACHADA && index === 0 && gpsExtracted) {
-      resetGpsData();
-      setGpsExtracted(false);
-    }
   };
 
   const validateForm = () => {
@@ -119,48 +124,81 @@ export const FormularioAviso = () => {
     if (!validateForm()) {
       return;
     }
-
-    setLoading(true);
-
+    
     try {
-      const payload = {
+      const formDataWithPhotos = {
         ...form,
-        latitud: gpsData.latitud,
-        longitud: gpsData.longitud,
-        geolocalizacionFuente: gpsData.latitud ? 'foto' : null,
-        fotos: {
-          [FOTO_TIPOS.FACHADA]: fotos[FOTO_TIPOS.FACHADA].map(f => f.name),
-          [FOTO_TIPOS.TRABAJO]: fotos[FOTO_TIPOS.TRABAJO].map(f => f.name),
-          [FOTO_TIPOS.POSTE]: fotos[FOTO_TIPOS.POSTE].map(f => f.name),
-          [FOTO_TIPOS.OTRAS]: fotos[FOTO_TIPOS.OTRAS].map(f => f.name)
-        }
+        fotos,
+        gps: gpsData.latitud && gpsData.longitud ? {
+          latitud: gpsData.latitud,
+          longitud: gpsData.longitud
+        } : null
       };
-
-      console.log("Formulario a enviar:", payload);
-      // TODO: Enviar a API
-      alert("Formulario enviado correctamente (demo)");
       
-    } catch (error) {
-      console.error("Error al enviar formulario:", error);
-      alert("Error al enviar el formulario");
-    } finally {
-      setLoading(false);
+      await enviarAviso(formDataWithPhotos);
+      
+      // Limpiar formulario en caso de éxito
+      setForm({
+        aviso: "",
+        fechaInicio: "",
+        horaTermino: "",
+        despachador: "",
+        tecnico: "",
+        ayudante: "",
+        atendidoPor: "",
+        direccion: "",
+        materiales: "",
+        trabajo: "",
+      });
+      
+      setFotos({
+        [FOTO_TIPOS.FACHADA]: [],
+        [FOTO_TIPOS.TRABAJO]: [],
+        [FOTO_TIPOS.POSTE]: [],
+        [FOTO_TIPOS.OTRAS]: []
+      });
+      
+      setErrors({});
+      setGpsExtracted(false);
+      resetGpsData();
+      
+    } catch (err) {
+      console.error('Error enviando formulario:', err);
     }
   };
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Box sx={{ mb: 2, bgcolor: "primary.main", color: "white", px: 2, py: 1.5 }}>
-        <Typography variant="h6" sx={{ fontSize: "0.90rem", fontWeight: 600 }}>
+      <Box sx={{ 
+        mb: 2, 
+        bgcolor: "primary.main", 
+        color: "primary.contrastText", 
+        px: 2, 
+        py: 1.5,
+        borderRadius: 1
+      }}>
+        <Typography variant="h6" sx={{ fontWeight: 600 }}>
           Formulario de Aviso
         </Typography>
       </Box>
 
+      {/* Mensajes de estado */}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+      
+      {success && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          Aviso creado exitosamente
+        </Alert>
+      )}
+
       <Card>
         <CardContent>
           <form onSubmit={handleSubmit}>
-            {/* Identificación */}
-            <Typography sx={{ fontSize: "0.90rem", fontWeight: 600, mb: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
               Identificación
             </Typography>
             <Divider sx={{ mb: 2 }} />
@@ -187,8 +225,6 @@ export const FormularioAviso = () => {
               onChange={handleChange}
               margin="normal"
               InputLabelProps={{ shrink: true }}
-              error={!!errors.fechaInicio}
-              helperText={errors.fechaInicio}
             />
 
             <TextField
@@ -201,8 +237,6 @@ export const FormularioAviso = () => {
               onChange={handleChange}
               margin="normal"
               InputLabelProps={{ shrink: true }}
-              error={!!errors.horaTermino}
-              helperText={errors.horaTermino}
             />
 
             <TextField
@@ -213,11 +247,9 @@ export const FormularioAviso = () => {
               value={form.despachador}
               onChange={handleChange}
               margin="normal"
-              error={!!errors.despachador}
-              helperText={errors.despachador}
             />
 
-            <FormControl fullWidth margin="normal" required error={!!errors.tecnico}>
+            <FormControl fullWidth margin="normal" required>
               <InputLabel>Técnico</InputLabel>
               <Select
                 name="tecnico"
@@ -225,7 +257,7 @@ export const FormularioAviso = () => {
                 label="Técnico"
                 onChange={handleChange}
               >
-                {TECNICOS.map((tecnico) => (
+                {tecnicos.map((tecnico) => (
                   <MenuItem key={tecnico} value={tecnico}>
                     {tecnico}
                   </MenuItem>
@@ -233,7 +265,7 @@ export const FormularioAviso = () => {
               </Select>
             </FormControl>
 
-            <FormControl fullWidth margin="normal" required error={!!errors.ayudante}>
+            <FormControl fullWidth margin="normal" required>
               <InputLabel>Ayudante</InputLabel>
               <Select
                 name="ayudante"
@@ -241,7 +273,7 @@ export const FormularioAviso = () => {
                 label="Ayudante"
                 onChange={handleChange}
               >
-                {AYUDANTES.map((ayudante) => (
+                {ayudantes.map((ayudante) => (
                   <MenuItem key={ayudante} value={ayudante}>
                     {ayudante}
                   </MenuItem>
@@ -267,15 +299,29 @@ export const FormularioAviso = () => {
               margin="normal"
             />
 
-            {/* Geolocalización */}
+            {/* GPS Info */}
             {gpsData.latitud && gpsData.longitud && (
-              <Alert severity="info" sx={{ mt: 2 }}>
-                Ubicación detectada: {gpsData.latitud}, {gpsData.longitud}
-              </Alert>
+              <Box sx={{ 
+                mt: 2, 
+                p: 2, 
+                bgcolor: "success.light", 
+                borderRadius: 1,
+                border: 1,
+                borderColor: "success.main"
+              }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: "success.dark" }}>
+                  📍 Coordenadas GPS extraídas:
+                </Typography>
+                <Typography variant="body2" sx={{ color: "success.dark" }}>
+                  Latitud: {gpsData.latitud}
+                </Typography>
+                <Typography variant="body2" sx={{ color: "success.dark" }}>
+                  Longitud: {gpsData.longitud}
+                </Typography>
+              </Box>
             )}
 
-            {/* Trabajo */}
-            <Typography sx={{ fontSize: "0.90rem", fontWeight: 600, mt: 3, mb: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
               Trabajo
             </Typography>
             <Divider sx={{ mb: 2 }} />
@@ -288,8 +334,6 @@ export const FormularioAviso = () => {
               value={form.materiales}
               onChange={handleChange}
               margin="normal"
-              error={!!errors.materiales}
-              helperText={errors.materiales}
             />
 
             <TextField
@@ -307,7 +351,7 @@ export const FormularioAviso = () => {
             />
 
             {/* Evidencia fotográfica */}
-            <Typography sx={{ fontSize: "0.90rem", fontWeight: 600, mt: 3, mb: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
               Evidencia fotográfica
             </Typography>
             <Divider sx={{ mb: 2 }} />
@@ -359,6 +403,7 @@ export const FormularioAviso = () => {
               fullWidth
               sx={{ mt: 3 }}
               disabled={loading}
+              startIcon={loading && <CircularProgress size={20} />}
             >
               {loading ? "Enviando..." : "Enviar"}
             </Button>

@@ -201,12 +201,12 @@ export const ExportTools = ({
                       </Box>
                     }
                     secondary={
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          {formatearFecha(aviso.fecha_inicio)} • {aviso.tecnico} • {aviso.despachador}
-                        </Typography>
-                      </Box>
+                      `${formatearFecha(aviso.fecha_inicio)} • ${aviso.tecnico} • ${aviso.despachador}`
                     }
+                    secondaryTypographyProps={{
+                      variant: "caption",
+                      color: "text.secondary"
+                    }}
                   />
                   
                   <Box sx={{ ml: 2 }}>

@@ -68,7 +68,7 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
   };
 
   const renderPhotoCard = (foto, tipo) => (
-    <Grid item xs={12} sm={6} md={4} key={foto.id}>
+    <Grid size={{ xs: 12, sm: 6, md: 4 }} key={foto.id}>
       <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
         <Box sx={{ position: 'relative' }}>
           <CardMedia
@@ -126,10 +126,10 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
             )}
           </Box>
           
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.80rem' }}>
+          <Typography variant="body2" color="text.secondary">
             {foto.archivo_original}
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
+          <Typography variant="caption" color="text.secondary">
             {formatFileSize(foto.tamaño_bytes)} • {formatDate(foto.uploaded_at)}
           </Typography>
         </CardContent>
@@ -153,7 +153,7 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
     return (
       <Box key={tipo} sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-          <Typography variant="h6" sx={{ fontSize: '0.90rem', fontWeight: 600 }}>
+          <Typography variant="subtitle1">
             {TIPO_LABELS[tipo]}
           </Typography>
           <Chip
@@ -172,7 +172,7 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontSize: '0.90rem', fontWeight: 600, mb: 3 }}>
+      <Typography variant="h6" sx={{ mb: 3 }}>
         Galería de Fotos
       </Typography>
 
@@ -228,7 +228,7 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
                 />
               </Box>
               
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, fontSize: '0.80rem' }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
                 <Typography variant="body2" color="text.secondary">
                   <strong>Tamaño:</strong> {formatFileSize(selectedPhoto.tamaño_bytes)}
                 </Typography>

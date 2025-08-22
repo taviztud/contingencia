@@ -7,8 +7,8 @@ import { AuthProvider } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 // Lazy load components for better performance
-const FormularioAvisoSimple = React.lazy(() => 
-  import("./pages/FormularioAvisoSimple").then(module => ({ default: module.FormularioAvisoSimple }))
+const FormularioAviso = React.lazy(() => 
+  import("./pages/FormularioAviso").then(module => ({ default: module.FormularioAviso }))
 );
 const PanelAdmin = React.lazy(() => 
   import("./pages/PanelAdmin").then(module => ({ default: module.PanelAdmin }))
@@ -16,38 +16,35 @@ const PanelAdmin = React.lazy(() =>
 
 // Loading component
 const LoadingSpinner = () => (
-  <Box
-    display="flex"
-    justifyContent="center"
-    alignItems="center"
-    minHeight="50vh"
-  >
+  <div className="flex-center" style={{ minHeight: "50vh" }}>
     <CircularProgress size={40} />
-  </Box>
+  </div>
 );
 
 function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <AuthProvider>
-        <Router>
-          <Navigation />
-          <Suspense fallback={<LoadingSpinner />}>
-            <Routes>
-              <Route path="/" element={<FormularioAvisoSimple />} />
-              <Route 
-                path="/admin" 
-                element={
-                  <ProtectedRoute requireAdmin={true}>
-                    <PanelAdmin />
-                  </ProtectedRoute>
-                } 
-              />
-            </Routes>
-          </Suspense>
-        </Router>
-      </AuthProvider>
+      <div className="app">
+        <AuthProvider>
+          <Router>
+            <Navigation />
+            <Suspense fallback={<LoadingSpinner />}>
+              <Routes>
+                <Route path="/" element={<FormularioAviso />} />
+                <Route 
+                  path="/admin" 
+                  element={
+                    <ProtectedRoute requireAdmin={true}>
+                      <PanelAdmin />
+                    </ProtectedRoute>
+                  } 
+                />
+              </Routes>
+            </Suspense>
+          </Router>
+        </AuthProvider>
+      </div>
     </ThemeProvider>
   );
 }
