@@ -13,7 +13,14 @@
       "Bash(pkill:*)",
       "Bash(git init:*)",
       "Bash(sqlite3:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(npm run build:*)",
+      "Bash(grep:*)",
+      "Bash(cat:*)",
+      "Bash(sed:*)",
+      "Bash(git checkout:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(taskkill:*)"
     ],
     "deny": [],
     "ask": [],

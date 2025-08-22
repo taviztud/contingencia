@@ -96,6 +96,9 @@ class ApiService {
       ? `/avisos?${queryParams.toString()}`
       : '/avisos';
     
+    console.log('API: Llamando endpoint:', endpoint);
+    console.log('API: Filtros enviados:', filters);
+    
     return this.get(endpoint);
   }
 

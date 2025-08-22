@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  Container,
   Box,
   Typography,
   Card,
@@ -30,7 +29,13 @@ import {
   Tabs,
   Tab,
   Divider,
-  Checkbox
+  Checkbox,
+  useMediaQuery,
+  useTheme,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemSecondaryAction
 } from "@mui/material";
 import {
   Visibility as VisibilityIcon,
@@ -53,6 +58,8 @@ import { EditAvisoDialog } from "../components/EditAvisoDialog";
 import DeleteConfirmDialog from "../components/DeleteConfirmDialog";
 
 export const PanelAdmin = () => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { tecnicos, ayudantes, loading: personalLoading } = usePersonal();
   const [avisos, setAvisos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +88,7 @@ export const PanelAdmin = () => {
     try {
       setLoading(true);
       setError(null);
+      console.log('Frontend: Aplicando filtros:', filters);
       const response = await apiService.listarAvisos(filters);
       setAvisos(response.data || []);
     } catch (err) {
@@ -287,7 +295,7 @@ export const PanelAdmin = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
+    <Box sx={{ py: 4, px: 3, width: '100%', minHeight: '100vh' }}>
       {/* Header */}
       <Box sx={{ mb: 3, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <Typography variant="h4" component="h1">
@@ -444,111 +452,253 @@ export const PanelAdmin = () => {
 
           {/* Tabla de avisos */}
           {!loading && (
-            <Card>
-              <CardContent>
+            <Card sx={{ width: '100%', mx: 0 }}>
+              <CardContent sx={{ width: '100%', p: 3 }}>
                 <Typography variant="h6" sx={{ mb: 2 }}>
                   Avisos ({avisos.length})
                 </Typography>
                 
-                <TableContainer component={Paper}>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell padding="checkbox">
-                          <Checkbox
-                            indeterminate={selectedAvisos.length > 0 && selectedAvisos.length < avisos.length}
-                            checked={avisos.length > 0 && selectedAvisos.length === avisos.length}
-                            onChange={handleSelectAll}
-                          />
-                        </TableCell>
-                        <TableCell>Aviso</TableCell>
-                        <TableCell>Fecha Inicio</TableCell>
-                        <TableCell>Técnico</TableCell>
-                        <TableCell>Ayudante</TableCell>
-                        <TableCell>Estado</TableCell>
-                        <TableCell>GPS</TableCell>
-                        <TableCell>Fotos</TableCell>
-                        <TableCell align="center">Acciones</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {avisos.length === 0 ? (
+                {/* Versión escritorio */}
+                {!isMobile ? (
+                  <TableContainer 
+                    component={Paper} 
+                    sx={{ 
+                      width: '100%',
+                      '& .MuiTable-root': {
+                        width: '100%',
+                        minWidth: 1000
+                      },
+                      '& .MuiTableCell-root': {
+                        fontSize: '0.875rem',
+                        padding: '9px 8px'
+                      },
+                      '& .MuiTableHead-root .MuiTableCell-root': {
+                        fontWeight: 600,
+                        backgroundColor: 'grey.50'
+                      }
+                    }}
+                  >
+                    <Table stickyHeader>
+                      <TableHead>
                         <TableRow>
-                          <TableCell colSpan={9} align="center">
-                            No se encontraron avisos
+                          <TableCell padding="checkbox" style={{width: '3%'}}>
+                            <Checkbox
+                              indeterminate={selectedAvisos.length > 0 && selectedAvisos.length < avisos.length}
+                              checked={avisos.length > 0 && selectedAvisos.length === avisos.length}
+                              onChange={handleSelectAll}
+                            />
                           </TableCell>
+                          <TableCell style={{width: '12%'}}>Aviso</TableCell>
+                          <TableCell style={{width: '15%'}}>Fecha Inicio</TableCell>
+                          <TableCell style={{width: '20%'}}>Técnico</TableCell>
+                          <TableCell style={{width: '20%'}}>Ayudante</TableCell>
+                          <TableCell style={{width: '12%'}}>Estado</TableCell>
+                          <TableCell align="center" style={{width: '5%'}}>GPS</TableCell>
+                          <TableCell align="center" style={{width: '5%'}}>Fotos</TableCell>
+                          <TableCell align="center" style={{width: '8%'}}>Acciones</TableCell>
                         </TableRow>
-                      ) : (
-                        avisos.map((aviso) => (
-                          <TableRow 
-                            key={aviso.id}
-                            selected={isAvisoSelected(aviso.id)}
-                            sx={{ cursor: 'pointer' }}
-                            hover
-                          >
-                            <TableCell padding="checkbox">
+                      </TableHead>
+                      <TableBody>
+                        {avisos.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={9} align="center">
+                              <Typography variant="body1" color="text.secondary">
+                                No se encontraron avisos
+                              </Typography>
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          avisos.map((aviso) => (
+                            <TableRow 
+                              key={aviso.id}
+                              selected={isAvisoSelected(aviso.id)}
+                              sx={{ cursor: 'pointer' }}
+                              hover
+                            >
+                              <TableCell padding="checkbox">
+                                <Checkbox
+                                  checked={isAvisoSelected(aviso.id)}
+                                  onChange={() => handleSelectAviso(aviso)}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="body2" color="primary" fontWeight="bold">
+                                  {aviso.aviso}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="body2">
+                                  {formatearFecha(aviso.fecha_inicio)}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="body2">
+                                  {aviso.tecnico}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="body2">
+                                  {aviso.ayudante}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <EstadoSelector
+                                  currentEstado={aviso.estado || 'pendiente'}
+                                  avisoId={aviso.id}
+                                  avisoNumero={aviso.aviso}
+                                  onEstadoChange={handleEstadoChange}
+                                  size="small"
+                                />
+                              </TableCell>
+                              <TableCell align="center">
+                                {aviso.latitud && aviso.longitud ? (
+                                  <LocationIcon color="success" fontSize="small" />
+                                ) : (
+                                  "-"
+                                )}
+                              </TableCell>
+                              <TableCell align="center">
+                                <PhotoIcon color="action" fontSize="small" />
+                              </TableCell>
+                              <TableCell align="center">
+                                <Box>
+                                  <IconButton
+                                    color="primary"
+                                    onClick={() => verDetalle(aviso)}
+                                    size="small"
+                                    title="Ver detalles"
+                                  >
+                                    <VisibilityIcon fontSize="small" />
+                                  </IconButton>
+                                  <IconButton
+                                    color="secondary"
+                                    onClick={() => handleEditClick(aviso)}
+                                    size="small"
+                                    title="Editar aviso"
+                                  >
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                  <IconButton
+                                    color="error"
+                                    onClick={() => handleDeleteClick(aviso)}
+                                    size="small"
+                                    title="Eliminar aviso"
+                                  >
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                </Box>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                ) : (
+                  /* Versión móvil - Lista de tarjetas */
+                  avisos.length === 0 ? (
+                    <Box sx={{ textAlign: 'center', py: 4 }}>
+                      <Typography variant="body1" color="text.secondary">
+                        No se encontraron avisos
+                      </Typography>
+                    </Box>
+                  ) : (
+                    <List sx={{ width: '100%' }}>
+                      {avisos.map((aviso) => (
+                        <Card 
+                          key={aviso.id} 
+                          sx={{ 
+                            mb: 2, 
+                            backgroundColor: isAvisoSelected(aviso.id) ? 'action.selected' : 'background.paper'
+                          }}
+                        >
+                          <CardContent sx={{ pb: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 1 }}>
                               <Checkbox
                                 checked={isAvisoSelected(aviso.id)}
                                 onChange={() => handleSelectAviso(aviso)}
+                                sx={{ p: 0, mr: 1, mt: 0.5 }}
                               />
-                            </TableCell>
-                            <TableCell>{aviso.aviso}</TableCell>
-                            <TableCell>{formatearFecha(aviso.fecha_inicio)}</TableCell>
-                            <TableCell>{aviso.tecnico}</TableCell>
-                            <TableCell>{aviso.ayudante}</TableCell>
-                            <TableCell>
-                              <EstadoSelector
-                                currentEstado={aviso.estado || 'pendiente'}
-                                avisoId={aviso.id}
-                                avisoNumero={aviso.aviso}
-                                onEstadoChange={handleEstadoChange}
-                                size="small"
-                              />
-                            </TableCell>
-                            <TableCell>
-                              {aviso.latitud && aviso.longitud ? (
-                                <LocationIcon color="success" fontSize="small" />
-                              ) : (
-                                "-"
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <PhotoIcon color="action" fontSize="small" />
-                            </TableCell>
-                            <TableCell align="center">
-                              <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
-                                <IconButton
-                                  color="primary"
-                                  onClick={() => verDetalle(aviso)}
-                                  size="small"
-                                  title="Ver detalles"
+                              <Box sx={{ flexGrow: 1 }}>
+                                <Typography 
+                                  variant="h6" 
+                                  sx={{ 
+                                    fontSize: '1rem',
+                                    fontWeight: 'bold',
+                                    color: 'primary.main',
+                                    mb: 0.5
+                                  }}
                                 >
-                                  <VisibilityIcon />
-                                </IconButton>
-                                <IconButton
-                                  color="secondary"
-                                  onClick={() => handleEditClick(aviso)}
-                                  size="small"
-                                  title="Editar aviso"
-                                >
-                                  <EditIcon />
-                                </IconButton>
-                                <IconButton
-                                  color="error"
-                                  onClick={() => handleDeleteClick(aviso)}
-                                  size="small"
-                                  title="Eliminar aviso"
-                                >
-                                  <DeleteIcon />
-                                </IconButton>
+                                  {aviso.aviso}
+                                </Typography>
+                                
+                                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                  {formatearFecha(aviso.fecha_inicio)}
+                                </Typography>
+                                
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+                                  <Chip 
+                                    label={`T: ${aviso.tecnico}`} 
+                                    size="small" 
+                                    variant="outlined"
+                                    sx={{ fontSize: '0.75rem' }}
+                                  />
+                                  <Chip 
+                                    label={`A: ${aviso.ayudante}`} 
+                                    size="small" 
+                                    variant="outlined"
+                                    sx={{ fontSize: '0.75rem' }}
+                                  />
+                                </Box>
+                                
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                                  <EstadoSelector
+                                    currentEstado={aviso.estado || 'pendiente'}
+                                    avisoId={aviso.id}
+                                    avisoNumero={aviso.aviso}
+                                    onEstadoChange={handleEstadoChange}
+                                    size="small"
+                                  />
+                                  {aviso.latitud && aviso.longitud && (
+                                    <LocationIcon color="success" fontSize="small" />
+                                  )}
+                                  <PhotoIcon color="action" fontSize="small" />
+                                </Box>
                               </Box>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                            </Box>
+                            
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mt: 1 }}>
+                              <IconButton
+                                color="primary"
+                                onClick={() => verDetalle(aviso)}
+                                size="small"
+                                title="Ver detalles"
+                              >
+                                <VisibilityIcon fontSize="small" />
+                              </IconButton>
+                              <IconButton
+                                color="secondary"
+                                onClick={() => handleEditClick(aviso)}
+                                size="small"
+                                title="Editar aviso"
+                              >
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                              <IconButton
+                                color="error"
+                                onClick={() => handleDeleteClick(aviso)}
+                                size="small"
+                                title="Eliminar aviso"
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Box>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </List>
+                  )
+                )}
               </CardContent>
             </Card>
           )}
@@ -921,6 +1071,6 @@ export const PanelAdmin = () => {
         aviso={avisoToEdit}
         onAvisoUpdated={handleAvisoUpdated}
       />
-    </Container>
+    </Box>
   );
 };

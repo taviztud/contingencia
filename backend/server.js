@@ -77,7 +77,42 @@ app.get('/contingencia/api/health', (req, res) => {
 app.get('/contingencia/api/avisos', authenticateAdmin, async (req, res) => {
   try {
     console.log('GET /avisos ejecutándose...');
-    const avisos = await dbAll('SELECT * FROM avisos ORDER BY created_at DESC');
+    console.log('Query params:', req.query);
+    
+    // Construir query SQL con filtros
+    let sql = 'SELECT * FROM avisos WHERE 1=1';
+    const params = [];
+    
+    // Filtro por técnico
+    if (req.query.tecnico) {
+      sql += ' AND tecnico = ?';
+      params.push(req.query.tecnico);
+    }
+    
+    // Filtro por estado
+    if (req.query.estado) {
+      sql += ' AND estado = ?';
+      params.push(req.query.estado);
+    }
+    
+    // Filtro por fecha desde
+    if (req.query.fechaDesde) {
+      sql += ' AND DATE(fecha_inicio) >= DATE(?)';
+      params.push(req.query.fechaDesde);
+    }
+    
+    // Filtro por fecha hasta
+    if (req.query.fechaHasta) {
+      sql += ' AND DATE(fecha_inicio) <= DATE(?)';
+      params.push(req.query.fechaHasta);
+    }
+    
+    sql += ' ORDER BY created_at DESC';
+    
+    console.log('SQL query:', sql);
+    console.log('SQL params:', params);
+    
+    const avisos = await dbAll(sql, params);
     console.log('Avisos encontrados:', avisos.length);
     
     res.json({
