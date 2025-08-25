@@ -38,11 +38,11 @@ const DeleteConfirmDialog = ({ open, onClose, onConfirm, avisoData, isLoading })
         
         {avisoData && (
           <Box sx={{ 
-            backgroundColor: 'grey.50', 
+            backgroundColor: 'var(--md-sys-color-surface-container)', 
             p: 2, 
             borderRadius: 1,
             border: '1px solid',
-            borderColor: 'grey.200'
+            borderColor: 'var(--md-outline)'
           }}>
             <Typography variant="subtitle2" color="text.secondary">
               Aviso:

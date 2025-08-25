@@ -16,9 +16,9 @@ const PanelAdmin = React.lazy(() =>
 
 // Loading component
 const LoadingSpinner = () => (
-  <div className="flex-center" style={{ minHeight: "50vh" }}>
+  <Box className="flex-center" sx={{ minHeight: "50vh" }}>
     <CircularProgress size={40} />
-  </div>
+  </Box>
 );
 
 function App() {

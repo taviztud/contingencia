@@ -474,28 +474,28 @@ export const PanelAdmin = () => {
                       },
                       '& .MuiTableHead-root .MuiTableCell-root': {
                         fontWeight: 600,
-                        backgroundColor: 'grey.50'
+                        backgroundColor: 'var(--md-sys-color-surface-container-high)'
                       }
                     }}
                   >
                     <Table stickyHeader>
                       <TableHead>
                         <TableRow>
-                          <TableCell padding="checkbox" style={{width: '3%'}}>
+                          <TableCell padding="checkbox" sx={{width: { xs: '10%', md: '3%' }}}>
                             <Checkbox
                               indeterminate={selectedAvisos.length > 0 && selectedAvisos.length < avisos.length}
                               checked={avisos.length > 0 && selectedAvisos.length === avisos.length}
                               onChange={handleSelectAll}
                             />
                           </TableCell>
-                          <TableCell style={{width: '12%'}}>Aviso</TableCell>
-                          <TableCell style={{width: '15%'}}>Fecha Inicio</TableCell>
-                          <TableCell style={{width: '20%'}}>Técnico</TableCell>
-                          <TableCell style={{width: '20%'}}>Ayudante</TableCell>
-                          <TableCell style={{width: '12%'}}>Estado</TableCell>
-                          <TableCell align="center" style={{width: '5%'}}>GPS</TableCell>
-                          <TableCell align="center" style={{width: '5%'}}>Fotos</TableCell>
-                          <TableCell align="center" style={{width: '8%'}}>Acciones</TableCell>
+                          <TableCell sx={{width: { xs: 'auto', md: '12%' }}}>Aviso</TableCell>
+                          <TableCell sx={{width: { xs: 'auto', md: '15%' }}}>Fecha Inicio</TableCell>
+                          <TableCell sx={{width: { xs: 'auto', md: '20%' }}}>Técnico</TableCell>
+                          <TableCell sx={{width: { xs: 'auto', md: '20%' }}}>Ayudante</TableCell>
+                          <TableCell sx={{width: { xs: 'auto', md: '12%' }}}>Estado</TableCell>
+                          <TableCell align="center" sx={{width: { xs: 'auto', md: '5%' }}}>GPS</TableCell>
+                          <TableCell align="center" sx={{width: { xs: 'auto', md: '5%' }}}>Fotos</TableCell>
+                          <TableCell align="center" sx={{width: { xs: 'auto', md: '8%' }}}>Acciones</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>

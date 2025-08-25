@@ -91,7 +91,7 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
             <Tooltip title="Ver imagen completa">
               <IconButton
                 size="small"
-                sx={{ backgroundColor: 'rgba(255,255,255,0.9)' }}
+                sx={{ backgroundColor: 'color-mix(in srgb, var(--md-sys-color-surface) 90%, transparent)' }}
                 onClick={() => handlePhotoClick(foto, tipo)}
               >
                 <ZoomInIcon fontSize="small" />
@@ -100,7 +100,7 @@ export const PhotoGallery = ({ avisoId, fotos = {}, onPhotoDownload }) => {
             <Tooltip title="Descargar">
               <IconButton
                 size="small"
-                sx={{ backgroundColor: 'rgba(255,255,255,0.9)' }}
+                sx={{ backgroundColor: 'color-mix(in srgb, var(--md-sys-color-surface) 90%, transparent)' }}
                 onClick={() => handleDownload(foto, tipo)}
               >
                 <DownloadIcon fontSize="small" />
