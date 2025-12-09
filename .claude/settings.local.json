@@ -20,7 +20,8 @@
       "Bash(sed:*)",
       "Bash(git checkout:*)",
       "Bash(npm uninstall:*)",
-      "Bash(taskkill:*)"
+      "Bash(taskkill:*)",
+      "Bash(npm start)"
     ],
     "deny": [],
     "ask": [],
